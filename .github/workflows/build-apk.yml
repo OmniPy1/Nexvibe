@@ -1,0 +1,188 @@
+name: Build & Release Nexvibe v1.5.3 Final APK (Direct from ZIP)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. v1.5.3)'
+        required: false
+        default: 'v1.5.3'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Auto-unpack Nexvibe ZIP or locate project root
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname 'nexvibe*.zip' | sort -V | tail -n 1 || true)"
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' | sort -V | tail -n 1 || true)"
+          fi
+
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Found archive: $ZIP_FILE — extracting directly on runner..."
+            rm -rf _build_src
+            mkdir -p _build_src
+            unzip -oq "$ZIP_FILE" -d _build_src
+            PROJECT_DIR="$(find _build_src -maxdepth 3 -name 'settings.gradle.kts' -printf '%h\n' | head -n 1 || true)"
+          else
+            echo "No root ZIP found — building directly from repository files..."
+            PROJECT_DIR="$(find . -maxdepth 3 -name 'settings.gradle.kts' -not -path './.git/*' -printf '%h\n' | head -n 1 || true)"
+          fi
+
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            echo "::error::Could not find settings.gradle.kts in root ZIP or repository."
+            ls -la
+            exit 1
+          fi
+
+          PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+          echo "Resolved Android project root: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+          cache-provider: basic
+
+      - name: Configure Google Maven Central GCS Mirror (Prevents HTTP 429 Rate-Limits)
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/maven-central-mirror.gradle"
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+          def rewriteRepos = { repos ->
+              def hadCentral = false
+              repos.all { repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def u = repo.url.toString()
+                      if (u.startsWith("https://repo.maven.apache.org/maven2") || u.startsWith("https://repo1.maven.org/maven2")) {
+                          repo.setUrl(mirrorUrl)
+                          hadCentral = true
+                      }
+                  }
+              }
+              if (hadCentral) {
+                  repos.maven { url = uri("https://repo.maven.apache.org/maven2/") }
+              }
+          }
+          gradle.settingsEvaluated { settings ->
+              settings.pluginManagement.repositories.maven { url = uri(mirrorUrl) }
+              rewriteRepos(settings.pluginManagement.repositories)
+              rewriteRepos(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+              buildscript { rewriteRepos(repositories) }
+              rewriteRepos(repositories)
+          }
+          EOF
+          echo "Installed Google GCS Maven Central Mirror init script."
+
+      - name: Prepare release signing keystore
+        env:
+          SECRET_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$SECRET_KEYSTORE_B64" ] && [ -n "$SECRET_KS_PASS" ] && [ -n "$SECRET_KEY_ALIAS" ] && [ -n "$SECRET_KEY_PASS" ]; then
+            echo "$SECRET_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/nexvibe-release.jks"
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/nexvibe-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$SECRET_KS_PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
+          else
+            EPHEMERAL_PASS="$(openssl rand -hex 16)"
+            keytool -genkeypair -noprompt \
+              -keystore "$GITHUB_WORKSPACE/nexvibe-release.jks" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias nexvibe \
+              -storepass "$EPHEMERAL_PASS" \
+              -keypass "$EPHEMERAL_PASS" \
+              -dname "CN=Nexvibe, OU=Mobile, O=Nexvibe, L=IowaCity, S=IA, C=US"
+            echo "::add-mask::$EPHEMERAL_PASS"
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/nexvibe-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=nexvibe" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Debug & Signed Release APKs (with optional Secret auto-injection)
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          RPDB_API_KEY: ${{ secrets.RPDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          REAL_DEBRID_KEY: ${{ secrets.REAL_DEBRID_KEY }}
+          TORBOX_KEY: ${{ secrets.TORBOX_KEY }}
+          PREMIUMIZE_KEY: ${{ secrets.PREMIUMIZE_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_TOKEN: ${{ secrets.TRAKT_TOKEN }}
+          ANILIST_TOKEN: ${{ secrets.ANILIST_TOKEN }}
+          SIMKL_TOKEN: ${{ secrets.SIMKL_TOKEN }}
+          MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
+          GITHUB_GIST_TOKEN: ${{ secrets.GITHUB_GIST_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: gradle assembleDebug assembleRelease --no-daemon --max-workers=2 --stacktrace
+
+      - name: Verify and collect APK outputs
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          RELEASE_APK="$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk"
+          DEBUG_APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$RELEASE_APK"
+          test -f "$DEBUG_APK"
+          cp "$RELEASE_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.5.3-release.apk"
+          cp "$DEBUG_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.5.3-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/dist/"
+
+      - name: Upload Direct-Download Release APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Nexvibe-v1.5.3-release.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Direct-Download Debug APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Nexvibe-v1.5.3-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.5.3-latest' }}
+          name: "Nexvibe ${{ github.event.inputs.release_tag || 'v1.5.3 Final' }}"
+          body: |
+            ## Nexvibe v1.5.3 Final — Complete All-in-One Streaming Hub
+            - **Fixed Maven Central HTTP 429 CI Build Errors:** Routed Gradle & plugin resolution through Google's GCS Maven Central mirror with automatic fallback.
+            - **OS & Living-Room Polish:** Home Screen Widget (Continue Watching & Downloads), Long-Press App Shortcuts, Android 17 Predictive Back, and Game Controller (`L1`/`R1`) navigation.
+            - **Servers, DVR & Scrapers:** Live TV 1-Tap Background DVR Recording, Plex & Emby Server Connectors, Cloud Drive (Google Drive/Dropbox/OneDrive) streaming, Local/NAS Poster-Wall Auto-Scraper, and 1-Tap Add-on Bootstrapper Packs.
+            - **Discovery, Sync & Safety:** Kids Mode, Custom Collections, "Because You Watched" local recommendations, Simkl & MDBList sync, Dual-Engine `mpv-android` handoff, Built-in VPN Detection & P2P Safety Guard, In-App Diagnostics Console, and Local Watch Stats ("Nexvibe Wrapped").
+            - Tap **`Nexvibe-v1.5.3-release.apk`** below to download and install directly on Android.
+          make_latest: true
+          files: |
+            dist/Nexvibe-v1.5.3-release.apk
+            dist/Nexvibe-v1.5.3-debug.apk
