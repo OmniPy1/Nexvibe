@@ -10,6 +10,11 @@ on:
         description: 'Release tag (e.g. v1.5.6)'
         required: false
         default: 'v1.5.6'
+      export_signing_secrets:
+        description: 'One-time setup: generate & export permanent signing key values'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -97,6 +102,7 @@ jobs:
           SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          EXPORT_SECRETS: ${{ inputs.export_signing_secrets }}
         run: |
           if [ -n "$SECRET_KEYSTORE_B64" ] && [ -n "$SECRET_KS_PASS" ] && [ -n "$SECRET_KEY_ALIAS" ] && [ -n "$SECRET_KEY_PASS" ]; then
             echo "$SECRET_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/nexvibe-release.jks"
@@ -104,6 +110,7 @@ jobs:
             echo "KEYSTORE_PASSWORD=$SECRET_KS_PASS" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
+            echo "Using permanent signing keystore from GitHub Secrets (in-place updates enabled)."
           else
             EPHEMERAL_PASS="$(openssl rand -hex 16)"
             keytool -genkeypair -noprompt \
@@ -119,7 +126,41 @@ jobs:
             echo "KEYSTORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=nexvibe" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+
+            if [ "$EXPORT_SECRETS" = "true" ]; then
+              mkdir -p "$GITHUB_WORKSPACE/signing-setup"
+              KEYSTORE_B64="$(base64 -w 0 "$GITHUB_WORKSPACE/nexvibe-release.jks")"
+              echo "::add-mask::$KEYSTORE_B64"
+              cat <<EOF > "$GITHUB_WORKSPACE/signing-setup/paste-into-github-secrets.txt"
+          Add these 4 Repository Secrets in GitHub:
+          Settings -> Secrets and variables -> Actions -> New repository secret
+
+          KEY_ALIAS:
+          nexvibe
+
+          KEYSTORE_PASSWORD:
+          $EPHEMERAL_PASS
+
+          KEY_PASSWORD:
+          $EPHEMERAL_PASS
+
+          KEYSTORE_BASE64:
+          $KEYSTORE_B64
+          EOF
+              echo "Exported one-time signing key setup file to artifact."
+            else
+              echo "::warning::No permanent signing secrets configured; generated a temporary key (will require uninstall before installing)."
+            fi
           fi
+
+      - name: Upload One-Time Signing Secrets Setup File
+        if: ${{ inputs.export_signing_secrets == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexvibe-signing-secrets-setup
+          path: signing-setup/paste-into-github-secrets.txt
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Build Debug & Signed Release APKs (with optional Secret auto-injection)
         working-directory: ${{ env.PROJECT_DIR }}
