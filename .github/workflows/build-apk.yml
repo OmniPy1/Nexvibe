@@ -35,10 +35,12 @@ jobs:
             rm -rf _build_src
             mkdir -p _build_src
             unzip -oq "$ZIP_FILE" -d _build_src
-            PROJECT_DIR="$(find _build_src -maxdepth 3 -name 'settings.gradle.kts' -printf '%h\n' | head -n 1 || true)"
+            PROJECT_DIR="$(find _build_src -maxdepth 3 -name 'settings.gradle.kts' -printf '%h
+' | head -n 1 || true)"
           else
             echo "No root ZIP found — building directly from repository files..."
-            PROJECT_DIR="$(find . -maxdepth 3 -name 'settings.gradle.kts' -not -path './.git/*' -printf '%h\n' | head -n 1 || true)"
+            PROJECT_DIR="$(find . -maxdepth 3 -name 'settings.gradle.kts' -not -path './.git/*' -printf '%h
+' | head -n 1 || true)"
           fi
 
           if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
@@ -111,14 +113,7 @@ jobs:
             echo "KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
           else
             EPHEMERAL_PASS="$(openssl rand -hex 16)"
-            keytool -genkeypair -noprompt \
-              -keystore "$GITHUB_WORKSPACE/nexvibe-release.jks" \
-              -storetype PKCS12 \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -alias nexvibe \
-              -storepass "$EPHEMERAL_PASS" \
-              -keypass "$EPHEMERAL_PASS" \
-              -dname "CN=Nexvibe, OU=Mobile, O=Nexvibe, L=IowaCity, S=IA, C=US"
+            keytool -genkeypair -noprompt               -keystore "$GITHUB_WORKSPACE/nexvibe-release.jks"               -storetype PKCS12               -keyalg RSA -keysize 2048 -validity 10000               -alias nexvibe               -storepass "$EPHEMERAL_PASS"               -keypass "$EPHEMERAL_PASS"               -dname "CN=Nexvibe, OU=Mobile, O=Nexvibe, L=IowaCity, S=IA, C=US"
             echo "::add-mask::$EPHEMERAL_PASS"
             echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/nexvibe-release.jks" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
