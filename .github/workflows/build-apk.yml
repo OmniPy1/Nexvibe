@@ -1,4 +1,4 @@
-name: Build & Release Nexvibe APK (Direct from ZIP)
+name: Build & Release Nexvibe v1.4.2 Final APK (Direct from ZIP)
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v1.4.2)'
         required: false
-        default: 'v1.0.0'
+        default: 'v1.4.2'
 
 permissions:
   contents: write
@@ -93,8 +93,19 @@ jobs:
             echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Debug & Signed Release APKs
+      - name: Build Debug & Signed Release APKs (with optional Secret auto-injection)
         working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          RPDB_API_KEY: ${{ secrets.RPDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          REAL_DEBRID_KEY: ${{ secrets.REAL_DEBRID_KEY }}
+          TORBOX_KEY: ${{ secrets.TORBOX_KEY }}
+          PREMIUMIZE_KEY: ${{ secrets.PREMIUMIZE_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_TOKEN: ${{ secrets.TRAKT_TOKEN }}
+          ANILIST_TOKEN: ${{ secrets.ANILIST_TOKEN }}
+          GITHUB_GIST_TOKEN: ${{ secrets.GITHUB_GIST_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
 
       - name: Verify and collect APK outputs
@@ -104,14 +115,14 @@ jobs:
           DEBUG_APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$RELEASE_APK"
           test -f "$DEBUG_APK"
-          cp "$RELEASE_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.0.0-release.apk"
-          cp "$DEBUG_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.0.0-debug.apk"
+          cp "$RELEASE_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.4.2-release.apk"
+          cp "$DEBUG_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.4.2-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/dist/"
 
       - name: Upload Direct-Download Release APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Nexvibe-v1.0.0-release.apk
+          path: dist/Nexvibe-v1.4.2-release.apk
           archive: false
           if-no-files-found: error
           retention-days: 30
@@ -119,7 +130,7 @@ jobs:
       - name: Upload Direct-Download Debug APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Nexvibe-v1.0.0-debug.apk
+          path: dist/Nexvibe-v1.4.2-debug.apk
           archive: false
           if-no-files-found: error
           retention-days: 30
@@ -127,14 +138,21 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.0.0-latest' }}
-          name: "Nexvibe ${{ github.event.inputs.release_tag || 'v1.0.0' }}"
+          tag_name: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.4.2-latest' }}
+          name: "Nexvibe ${{ github.event.inputs.release_tag || 'v1.4.2 Final' }}"
           body: |
-            ## Nexvibe v1.0.0 — Full-System 7-Theme Universal Streaming Hub
-            - Built automatically directly from the uploaded Nexvibe ZIP archive.
-            - Tap **`Nexvibe-v1.0.0-release.apk`** below to download and install directly on Android.
-            - Includes all 7 full-system 1:1 morphing skins, Stremio protocol, sandboxed Nuvio JS runner, Auto-Discovery Spider, Debrid Cloud, Live TV + 4x Multi-View, Automatic Subtitles, and LAN Web Cast.
+            ## Nexvibe v1.4.2 Final — Complete All-in-One Streaming Hub
+            - **External + Built-in Video Casting:** Cast via **Web Video Caster** (forwards stream, subtitles, poster & headers), **BubbleUPnP**, **LocalCast**, **AllCast**, any Android cast app, or the **Built-in LAN Web Caster**.
+            - **Complete Pro Player:** Auto-Next-Episode 10s countdown + final-3-min silent pre-scrape, Embedded Dual-Audio & Video Quality Track Picker, real `.SRT`/`.VTT` live subtitle timestamp shifting, Horizontal Swipe-to-Seek, Vertical Brightness/Volume swipes, Custom RAM Buffer Sliders, PiP, Sleep Timer, and Local Video playback.
+            - **Dynamic Any-Phone Auto-Optimization (`DeviceCapabilityEngine`):** Automatically detects phone brand/model, RAM, 60–240Hz refresh rate, HDR10/Dolby Vision, AGSL GPU shader support, form factor, and biometric hardware to tune theme, RAM buffers, AFR, 4K/DV priority, poster density, and OEM battery guidance automatically.
+            - **Theme-Morphing 6-Step Startup Setup Wizard + Finish Celebration:** Live theme preview, auto-detected hardware card, notifications & battery checklist, GPU upscaler/caster setup, optional sync, and App Lock / Vault setup.
+            - **Full App Lock (Fingerprint / Face + Salted PBKDF2 PIN):** Lock the entire Nexvibe app with biometric authentication and/or a custom 4-to-6-digit PIN, configurable auto-lock timing, and `FLAG_SECURE` Recents hiding.
+            - **True Always-On Background Engine (Android 17 Compliant):** Dedicated `NexvibePlaybackService` (`MediaSessionService` / `mediaPlayback`) keeps audio & lock-screen/headset controls alive when switching apps; `NexvibeBackgroundTransferService` (`dataSync` + `WakeLock` + `onTimeout()`) keeps progressive `.mp4`/`.mkv` downloads and LAN Web Cast running in the background; 1-tap Unrestricted Battery Exemption card in Settings.
+            - **Universal Video Downloader (HLS/DASH + MP4/MKV):** Background Media3 `DownloadService` (`dataSync`), in-player 1-tap Download, Direct Link/Magnet downloader, automatic subtitle bundling, Wi-Fi Only & Storage Meter.
+            - **Isolated 18+ Adult Vault:** Biometric-locked 5-tab Vault (18+ Videos, 18+ Search, 18+ Add-ons/Repos, 18+ Live TV, 18+ Hidden `.nomedia` Downloads), `behaviorHints.adult` detection, manual Vault routing, `FLAG_SECURE` + Recents screenshot blocking, Auto-Lock on background, Incognito Mode, automatic Trakt/AniList/Discord blocking, and hidden long-press entry on the Settings tab.
+            - **Full Ecosystem Integration:** Real-Debrid & TorBox Magnet-to-HTTP Unrestrictor, Offline Downloads Manager, Home Row Order & Visibility Customizer, Live XMLTV (`.xml`/`.xml.gz`) EPG Parser, Jellyfin Self-Hosted Library, Trakt & AniList live sync, Multi-Device WebSocket Watch Party, Embedded Trailers, Real Actor Portraits/Bios/Filmographies, and all 7 full-system 1:1 morphing skins.
+            - Tap **`Nexvibe-v1.4.2-release.apk`** below to download and install directly on Android.
           make_latest: true
           files: |
-            dist/Nexvibe-v1.0.0-release.apk
-            dist/Nexvibe-v1.0.0-debug.apk
+            dist/Nexvibe-v1.4.2-release.apk
+            dist/Nexvibe-v1.4.2-debug.apk
