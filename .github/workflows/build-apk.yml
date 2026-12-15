@@ -1,4 +1,4 @@
-name: Build & Release Nexvibe v1.4.2 Final APK (Direct from ZIP)
+name: Build & Release Nexvibe v1.5.0 Final APK (Direct from ZIP)
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (e.g. v1.4.2)'
+        description: 'Release tag (e.g. v1.5.0)'
         required: false
-        default: 'v1.4.2'
+        default: 'v1.5.0'
 
 permissions:
   contents: write
@@ -63,6 +63,39 @@ jobs:
           gradle-version: '8.13'
           cache-provider: basic
 
+      - name: Configure Google Maven Central GCS Mirror (Prevents HTTP 429 Rate-Limits)
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/maven-central-mirror.gradle"
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+          def rewriteRepos = { repos ->
+              def hadCentral = false
+              repos.all { repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def u = repo.url.toString()
+                      if (u.startsWith("https://repo.maven.apache.org/maven2") || u.startsWith("https://repo1.maven.org/maven2")) {
+                          repo.setUrl(mirrorUrl)
+                          hadCentral = true
+                      }
+                  }
+              }
+              if (hadCentral) {
+                  repos.maven { url = uri("https://repo.maven.apache.org/maven2/") }
+              }
+          }
+          gradle.settingsEvaluated { settings ->
+              settings.pluginManagement.repositories.maven { url = uri(mirrorUrl) }
+              rewriteRepos(settings.pluginManagement.repositories)
+              rewriteRepos(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+              buildscript { rewriteRepos(repositories) }
+              rewriteRepos(repositories)
+          }
+          EOF
+          echo "Installed Google GCS Maven Central Mirror init script."
+
       - name: Prepare release signing keystore
         env:
           SECRET_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -104,9 +137,11 @@ jobs:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_TOKEN: ${{ secrets.TRAKT_TOKEN }}
           ANILIST_TOKEN: ${{ secrets.ANILIST_TOKEN }}
+          SIMKL_TOKEN: ${{ secrets.SIMKL_TOKEN }}
+          MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
           GITHUB_GIST_TOKEN: ${{ secrets.GITHUB_GIST_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
+        run: gradle assembleDebug assembleRelease --no-daemon --max-workers=2 --stacktrace
 
       - name: Verify and collect APK outputs
         run: |
@@ -115,14 +150,14 @@ jobs:
           DEBUG_APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$RELEASE_APK"
           test -f "$DEBUG_APK"
-          cp "$RELEASE_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.4.2-release.apk"
-          cp "$DEBUG_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.4.2-debug.apk"
+          cp "$RELEASE_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.5.0-release.apk"
+          cp "$DEBUG_APK" "$GITHUB_WORKSPACE/dist/Nexvibe-v1.5.0-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/dist/"
 
       - name: Upload Direct-Download Release APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Nexvibe-v1.4.2-release.apk
+          path: dist/Nexvibe-v1.5.0-release.apk
           archive: false
           if-no-files-found: error
           retention-days: 30
@@ -130,7 +165,7 @@ jobs:
       - name: Upload Direct-Download Debug APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Nexvibe-v1.4.2-debug.apk
+          path: dist/Nexvibe-v1.5.0-debug.apk
           archive: false
           if-no-files-found: error
           retention-days: 30
@@ -138,21 +173,16 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.4.2-latest' }}
-          name: "Nexvibe ${{ github.event.inputs.release_tag || 'v1.4.2 Final' }}"
+          tag_name: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.5.0-latest' }}
+          name: "Nexvibe ${{ github.event.inputs.release_tag || 'v1.5.0 Final' }}"
           body: |
-            ## Nexvibe v1.4.2 Final — Complete All-in-One Streaming Hub
-            - **External + Built-in Video Casting:** Cast via **Web Video Caster** (forwards stream, subtitles, poster & headers), **BubbleUPnP**, **LocalCast**, **AllCast**, any Android cast app, or the **Built-in LAN Web Caster**.
-            - **Complete Pro Player:** Auto-Next-Episode 10s countdown + final-3-min silent pre-scrape, Embedded Dual-Audio & Video Quality Track Picker, real `.SRT`/`.VTT` live subtitle timestamp shifting, Horizontal Swipe-to-Seek, Vertical Brightness/Volume swipes, Custom RAM Buffer Sliders, PiP, Sleep Timer, and Local Video playback.
-            - **Dynamic Any-Phone Auto-Optimization (`DeviceCapabilityEngine`):** Automatically detects phone brand/model, RAM, 60–240Hz refresh rate, HDR10/Dolby Vision, AGSL GPU shader support, form factor, and biometric hardware to tune theme, RAM buffers, AFR, 4K/DV priority, poster density, and OEM battery guidance automatically.
-            - **Theme-Morphing 6-Step Startup Setup Wizard + Finish Celebration:** Live theme preview, auto-detected hardware card, notifications & battery checklist, GPU upscaler/caster setup, optional sync, and App Lock / Vault setup.
-            - **Full App Lock (Fingerprint / Face + Salted PBKDF2 PIN):** Lock the entire Nexvibe app with biometric authentication and/or a custom 4-to-6-digit PIN, configurable auto-lock timing, and `FLAG_SECURE` Recents hiding.
-            - **True Always-On Background Engine (Android 17 Compliant):** Dedicated `NexvibePlaybackService` (`MediaSessionService` / `mediaPlayback`) keeps audio & lock-screen/headset controls alive when switching apps; `NexvibeBackgroundTransferService` (`dataSync` + `WakeLock` + `onTimeout()`) keeps progressive `.mp4`/`.mkv` downloads and LAN Web Cast running in the background; 1-tap Unrestricted Battery Exemption card in Settings.
-            - **Universal Video Downloader (HLS/DASH + MP4/MKV):** Background Media3 `DownloadService` (`dataSync`), in-player 1-tap Download, Direct Link/Magnet downloader, automatic subtitle bundling, Wi-Fi Only & Storage Meter.
-            - **Isolated 18+ Adult Vault:** Biometric-locked 5-tab Vault (18+ Videos, 18+ Search, 18+ Add-ons/Repos, 18+ Live TV, 18+ Hidden `.nomedia` Downloads), `behaviorHints.adult` detection, manual Vault routing, `FLAG_SECURE` + Recents screenshot blocking, Auto-Lock on background, Incognito Mode, automatic Trakt/AniList/Discord blocking, and hidden long-press entry on the Settings tab.
-            - **Full Ecosystem Integration:** Real-Debrid & TorBox Magnet-to-HTTP Unrestrictor, Offline Downloads Manager, Home Row Order & Visibility Customizer, Live XMLTV (`.xml`/`.xml.gz`) EPG Parser, Jellyfin Self-Hosted Library, Trakt & AniList live sync, Multi-Device WebSocket Watch Party, Embedded Trailers, Real Actor Portraits/Bios/Filmographies, and all 7 full-system 1:1 morphing skins.
-            - Tap **`Nexvibe-v1.4.2-release.apk`** below to download and install directly on Android.
+            ## Nexvibe v1.5.0 Final — Complete All-in-One Streaming Hub
+            - **Fixed Maven Central HTTP 429 CI Build Errors:** Routed Gradle & plugin resolution through Google's GCS Maven Central mirror with automatic fallback.
+            - **OS & Living-Room Polish:** Home Screen Widget (Continue Watching & Downloads), Long-Press App Shortcuts, Android 17 Predictive Back, and Game Controller (`L1`/`R1`) navigation.
+            - **Servers, DVR & Scrapers:** Live TV 1-Tap Background DVR Recording, Plex & Emby Server Connectors, Cloud Drive (Google Drive/Dropbox/OneDrive) streaming, Local/NAS Poster-Wall Auto-Scraper, and 1-Tap Add-on Bootstrapper Packs.
+            - **Discovery, Sync & Safety:** Kids Mode, Custom Collections, "Because You Watched" local recommendations, Simkl & MDBList sync, Dual-Engine `mpv-android` handoff, Built-in VPN Detection & P2P Safety Guard, In-App Diagnostics Console, and Local Watch Stats ("Nexvibe Wrapped").
+            - Tap **`Nexvibe-v1.5.0-release.apk`** below to download and install directly on Android.
           make_latest: true
           files: |
-            dist/Nexvibe-v1.4.2-release.apk
-            dist/Nexvibe-v1.4.2-debug.apk
+            dist/Nexvibe-v1.5.0-release.apk
+            dist/Nexvibe-v1.5.0-debug.apk
