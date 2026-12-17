@@ -48,7 +48,7 @@ jobs:
                 winner="$(printf '%s\n%s\n' "$best_file" "$f" | sort -V | tail -n 1)"
                 best_file="$winner"
               fi
-            done < <(find . -maxdepth 1 -type f -iname "$pattern" -print0)
+            done < <(find . -maxdepth 1 -type f -iname "$pattern" ! -iname '*workflow*' -print0)
             printf '%s' "$best_file"
           }
 
@@ -101,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           TARGET_VERSION="8.14.4"
-          if [ -f "${PROJECT_DIR}/gradlew" ]; then
+          if [ -f "${PROJECT_DIR}/gradlew" ] && [ -f "${PROJECT_DIR}/gradle/wrapper/gradle-wrapper.jar" ]; then
             chmod +x "${PROJECT_DIR}/gradlew"
             echo "GRADLE_CMD=${PROJECT_DIR}/gradlew" >> "$GITHUB_ENV"
             echo "Using project Gradle wrapper: ${PROJECT_DIR}/gradlew"
@@ -125,8 +125,13 @@ jobs:
             echo "GRADLE_CMD=${GRADLE_HOME}/bin/gradle" >> "$GITHUB_ENV"
             echo "Installed pinned Gradle ${TARGET_VERSION} at ${GRADLE_HOME}/bin/gradle"
           else
-            echo "::warning::Could not download Gradle ${TARGET_VERSION}; falling back to system gradle."
-            echo "GRADLE_CMD=$(command -v gradle)" >> "$GITHUB_ENV"
+            if SYSTEM_GRADLE="$(command -v gradle 2>/dev/null)" && [ -n "$SYSTEM_GRADLE" ]; then
+              echo "::warning::Could not download Gradle ${TARGET_VERSION}; falling back to system gradle: ${SYSTEM_GRADLE}"
+              echo "GRADLE_CMD=${SYSTEM_GRADLE}" >> "$GITHUB_ENV"
+            else
+              echo "::error::Could not download Gradle ${TARGET_VERSION} and no system gradle binary was found on PATH."
+              exit 1
+            fi
           fi
 
       - name: Configure Google Maven Central GCS Mirror (Prevents HTTP 429 Rate-Limits)
@@ -181,6 +186,7 @@ jobs:
           echo "Installed Google GCS Maven Central Mirror init script (snapshot-safe)."
 
       - name: Prepare release signing keystore
+        shell: bash
         env:
           SECRET_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -248,6 +254,7 @@ jobs:
           overwrite: true
 
       - name: Build Debug & Signed Release APKs (with optional Secret auto-injection)
+        shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           RPDB_API_KEY: ${{ secrets.RPDB_API_KEY }}
@@ -268,6 +275,7 @@ jobs:
           "$GRADLE_CMD" assembleDebug assembleRelease --no-daemon --max-workers=2 --stacktrace
 
       - name: Verify and collect APK outputs
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/dist"
