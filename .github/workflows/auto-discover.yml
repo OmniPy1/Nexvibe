@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -41,7 +41,7 @@ jobs:
               elif [ "$ts" -eq "$BEST_TS" ] && [ -n "$ZIP_FILE" ]; then
                 ZIP_FILE="$(printf '%s\n%s\n' "$ZIP_FILE" "$f" | sort -V | tail -n 1)"
               fi
-            done < <(find . -maxdepth 1 -type f -iname 'nexvibe*.zip' -print0)
+            done < <(find . -maxdepth 1 -type f -iname 'nexvibe*.zip' ! -iname '*workflow*' -print0)
 
             if [ -n "$ZIP_FILE" ]; then
               echo "Extracting spider from $ZIP_FILE"
