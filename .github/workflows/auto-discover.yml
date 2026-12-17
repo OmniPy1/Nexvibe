@@ -1,0 +1,65 @@
+name: Nexvibe Auto-Discovery Plugin Spider
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  crawl-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Run Auto-Discovery Spider (Direct or from ZIP)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -f "scripts/auto_discover_spider.py" ]; then
+            python3 scripts/auto_discover_spider.py
+          else
+            ZIP_FILE=""
+            BEST_TS=-1
+            while IFS= read -r -d '' f; do
+              ts="$(git log -1 --format=%ct -- "$f" 2>/dev/null || echo 0)"
+              ts="${ts:-0}"
+              if [ "$ts" -gt "$BEST_TS" ]; then
+                BEST_TS="$ts"
+                ZIP_FILE="$f"
+              elif [ "$ts" -eq "$BEST_TS" ] && [ -n "$ZIP_FILE" ]; then
+                ZIP_FILE="$(printf '%s\n%s\n' "$ZIP_FILE" "$f" | sort -V | tail -n 1)"
+              fi
+            done < <(find . -maxdepth 1 -type f -iname 'nexvibe*.zip' -print0)
+
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Extracting spider from $ZIP_FILE"
+              rm -rf _spider_tmp
+              unzip -oq "$ZIP_FILE" "scripts/auto_discover_spider.py" "registry/master-registry.json" -d _spider_tmp || true
+              if [ -f "_spider_tmp/scripts/auto_discover_spider.py" ]; then
+                mkdir -p registry
+                [ -f "registry/master-registry.json" ] || cp _spider_tmp/registry/master-registry.json registry/master-registry.json || true
+                python3 _spider_tmp/scripts/auto_discover_spider.py
+              fi
+              rm -rf _spider_tmp
+            fi
+          fi
+
+      - name: Commit updated live registry
+        run: |
+          git config user.name "Nexvibe Spider Bot"
+          git config user.email "spider@nexvibe.local"
+          git add registry/master-registry.json
+          git diff --staged --quiet || git commit -m "chore(spider): refresh verified add-ons, Nuvio repos & IPTV feeds"
+          git push
