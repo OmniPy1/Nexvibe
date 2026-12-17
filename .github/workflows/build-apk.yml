@@ -25,14 +25,36 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Auto-unpack Nexvibe ZIP or locate project root
+      - name: Auto-unpack newest Nexvibe ZIP or locate project root
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 1 -type f -iname 'nexvibe*.zip' | sort -V | tail -n 1 || true)"
+          pick_newest_zip() {
+            local pattern="$1"
+            local best_file=""
+            local best_ts=-1
+            while IFS= read -r -d '' f; do
+              ts="$(git log -1 --format=%ct -- "$f" 2>/dev/null || echo 0)"
+              ts="${ts:-0}"
+              if [ "$ts" -gt "$best_ts" ]; then
+                best_ts="$ts"
+                best_file="$f"
+              elif [ "$ts" -eq "$best_ts" ] && [ -n "$best_file" ]; then
+                # Tie-breaker: prefer higher version sort order (handles Nexvibe-fixed-vN vs Nexvibe.zip)
+                local winner
+                winner="$(printf '%s\n%s\n' "$best_file" "$f" | sort -V | tail -n 1)"
+                best_file="$winner"
+              fi
+            done < <(find . -maxdepth 1 -type f -iname "$pattern" -print0)
+            printf '%s' "$best_file"
+          }
+
+          ZIP_FILE="$(pick_newest_zip 'nexvibe*.zip')"
           if [ -z "$ZIP_FILE" ]; then
-            ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' | sort -V | tail -n 1 || true)"
+            ZIP_FILE="$(pick_newest_zip '*.zip')"
           fi
 
           if [ -n "$ZIP_FILE" ]; then
@@ -56,12 +78,56 @@ jobs:
           echo "Resolved Android project root: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Run static integrity check on unpacked project
+        shell: bash
+        run: |
+          python3 "${PROJECT_DIR}/scripts/verify_project.py"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
           cache: 'gradle'
+          cache-dependency-path: |
+            _build_src/**/*.gradle*
+            _build_src/**/gradle-wrapper.properties
+            **/*.gradle*
+            **/gradle-wrapper.properties
+
+      - name: Ensure pinned Gradle 8.14.4 is available
+        id: gradle_setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET_VERSION="8.14.4"
+          if [ -f "${PROJECT_DIR}/gradlew" ]; then
+            chmod +x "${PROJECT_DIR}/gradlew"
+            echo "GRADLE_CMD=${PROJECT_DIR}/gradlew" >> "$GITHUB_ENV"
+            echo "Using project Gradle wrapper: ${PROJECT_DIR}/gradlew"
+            exit 0
+          fi
+
+          if command -v gradle >/dev/null 2>&1 && gradle --version 2>/dev/null | grep -q "Gradle ${TARGET_VERSION}"; then
+            echo "GRADLE_CMD=$(command -v gradle)" >> "$GITHUB_ENV"
+            echo "System Gradle already matches ${TARGET_VERSION}."
+            exit 0
+          fi
+
+          echo "Project wrapper missing — downloading Gradle ${TARGET_VERSION}..."
+          GRADLE_ZIP="$RUNNER_TEMP/gradle-${TARGET_VERSION}-bin.zip"
+          GRADLE_HOME="$RUNNER_TEMP/gradle-${TARGET_VERSION}"
+          rm -rf "$GRADLE_HOME" "$GRADLE_ZIP"
+          if curl -fsSL --retry 5 --retry-delay 3 --connect-timeout 30               -o "$GRADLE_ZIP"               "https://services.gradle.org/distributions/gradle-${TARGET_VERSION}-bin.zip"; then
+            unzip -oq "$GRADLE_ZIP" -d "$RUNNER_TEMP"
+            rm -f "$GRADLE_ZIP"
+            chmod +x "${GRADLE_HOME}/bin/gradle"
+            echo "GRADLE_CMD=${GRADLE_HOME}/bin/gradle" >> "$GITHUB_ENV"
+            echo "Installed pinned Gradle ${TARGET_VERSION} at ${GRADLE_HOME}/bin/gradle"
+          else
+            echo "::warning::Could not download Gradle ${TARGET_VERSION}; falling back to system gradle."
+            echo "GRADLE_CMD=$(command -v gradle)" >> "$GITHUB_ENV"
+          fi
 
       - name: Configure Google Maven Central GCS Mirror (Prevents HTTP 429 Rate-Limits)
         shell: bash
@@ -69,23 +135,41 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           cat <<'EOF' > "$HOME/.gradle/init.d/maven-central-mirror.gradle"
           def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+          def centralFallback = "https://repo.maven.apache.org/maven2/"
           def rewriteRepos = { repos ->
               def hadCentral = false
-              repos.all { repo ->
+              def hasMirror = false
+              // Snapshot with toList() so adding a fallback repo never triggers live repos.all callbacks
+              repos.toList().each { repo ->
                   if (repo instanceof MavenArtifactRepository) {
                       def u = repo.url.toString()
-                      if (u.startsWith("https://repo.maven.apache.org/maven2") || u.startsWith("https://repo1.maven.org/maven2")) {
-                          repo.setUrl(mirrorUrl)
+                      if (u.startsWith(mirrorUrl.replaceAll('/+$', ''))) {
+                          hasMirror = true
+                      } else if (u.startsWith("https://repo.maven.apache.org/maven2") || u.startsWith("https://repo1.maven.org/maven2")) {
+                          if (!hasMirror) {
+                              repo.setUrl(mirrorUrl)
+                              hasMirror = true
+                          }
                           hadCentral = true
                       }
                   }
               }
               if (hadCentral) {
-                  repos.maven { url = uri("https://repo.maven.apache.org/maven2/") }
+                  def hasFallback = repos.toList().any { repo ->
+                      repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://repo.maven.apache.org/maven2")
+                  }
+                  if (!hasFallback) {
+                      repos.maven { url = uri(centralFallback) }
+                  }
               }
           }
           gradle.settingsEvaluated { settings ->
-              settings.pluginManagement.repositories.maven { url = uri(mirrorUrl) }
+              def hasPluginMirror = settings.pluginManagement.repositories.toList().any { repo ->
+                  repo instanceof MavenArtifactRepository && repo.url.toString().startsWith(mirrorUrl.replaceAll('/+$', ''))
+              }
+              if (!hasPluginMirror) {
+                  settings.pluginManagement.repositories.maven { url = uri(mirrorUrl) }
+              }
               rewriteRepos(settings.pluginManagement.repositories)
               rewriteRepos(settings.dependencyResolutionManagement.repositories)
           }
@@ -94,7 +178,7 @@ jobs:
               rewriteRepos(repositories)
           }
           EOF
-          echo "Installed Google GCS Maven Central Mirror init script."
+          echo "Installed Google GCS Maven Central Mirror init script (snapshot-safe)."
 
       - name: Prepare release signing keystore
         env:
@@ -179,15 +263,13 @@ jobs:
           GITHUB_GIST_TOKEN: ${{ secrets.GITHUB_GIST_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
-          if [ -x "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug assembleRelease --no-daemon --max-workers=2 --stacktrace
-          else
-            gradle assembleDebug assembleRelease --no-daemon --max-workers=2 --stacktrace
-          fi
+          set -euo pipefail
+          "$GRADLE_CMD" --version
+          "$GRADLE_CMD" assembleDebug assembleRelease --no-daemon --max-workers=2 --stacktrace
 
       - name: Verify and collect APK outputs
         run: |
+          set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/dist"
           RELEASE_APK="$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk"
           DEBUG_APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
