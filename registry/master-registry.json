@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAtUtc": "2026-12-18T04:07:59.829518+00:00",
+  "updatedAtUtc": "2026-12-18T12:04:25.145796+00:00",
   "attribution": "Powered by Nexvibe Auto-Discovery Spider, stremio-addons.net, GitHub Topics, and iptv-org",
   "iptvDefaultPlaylist": "https://iptv-org.github.io/iptv/index.m3u",
   "entries": [
@@ -15,7 +15,7 @@
       "manifestUrl": "https://torrentio.strem.fun/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 69,
+      "latencyMs": 54,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -23,6 +23,85 @@
         "series",
         "anime",
         "other"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "pw.ers.netflix-catalog",
+      "name": "Streaming Catalogs",
+      "version": "1.1.1",
+      "author": "7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club",
+      "sourceHost": "7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club",
+      "logoUrl": "https://play-lh.googleusercontent.com/TBRwjS_qfJCSj1m7zZB93FnpJM5fSpMA_wUlFDLxWAb45T9RmwBvQd5cWR5viJJOhkI",
+      "description": "Trending movies and series on Netflix, HBO Max, Disney+, Apple TV+ and more. Configure to choose your favourite services.",
+      "manifestUrl": "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 63,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "com.xprn.notorrent",
+      "name": "Xporn",
+      "version": "1.0.0",
+      "author": "xprn.notorrent2.workers.dev",
+      "sourceHost": "xprn.notorrent2.workers.dev",
+      "logoUrl": "https://cdn.buymeacoffee.com/uploads/profile_pictures/11996648/2026/11/11/073036_profile_picture.png@300w_0e.webp",
+      "description": "+500K Videos | +50 Categories | Direct Streaming | Constantly Updated",
+      "manifestUrl": "https://xprn.notorrent2.workers.dev/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 69,
+      "nsfw": true,
+      "debridRequired": false,
+      "categories": [
+        "movie"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "br.pomfy.superflix.catalogos",
+      "name": "Pomfy + SuperFlix Cat\u00e1logos",
+      "version": "1.0.0",
+      "author": "pomfy-superflix-catalogos.moisescabral580.workers.dev",
+      "sourceHost": "pomfy-superflix-catalogos.moisescabral580.workers.dev",
+      "logoUrl": "",
+      "description": "Cat\u00e1logos da Pomfy e da SuperFlix em portugu\u00eas. S\u00f3 cat\u00e1logos, sem streams: a reprodu\u00e7\u00e3o \u00e9 pelos outros addons, como o Torrentio.",
+      "manifestUrl": "https://pomfy-superflix-catalogos.moisescabral580.workers.dev/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 69,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.letterboxd.comments",
+      "name": "Reviews & Comments",
+      "version": "0.1.1",
+      "author": "stremio-comment-section.vercel.app",
+      "sourceHost": "stremio-comment-section.vercel.app",
+      "logoUrl": "https://stremio-comment-section.vercel.app/logo.png",
+      "description": "Movies: Letterboxd reviews. Series/episodes: Trakt comments. Shown in the stream list; click a row to open it.",
+      "manifestUrl": "https://stremio-comment-section.vercel.app/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 71,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
       ],
       "credit": "stremio-addons.net"
     },
@@ -46,6 +125,45 @@
       "credit": "strem.io"
     },
     {
+      "id": "dev.local.iptvsportstest",
+      "name": "Outlawed Sports",
+      "version": "0.35.6",
+      "author": "outlawed-sports.onrender.com",
+      "sourceHost": "outlawed-sports.onrender.com",
+      "logoUrl": "https://i.imgur.com/0VUJUbZ.png",
+      "description": "Daily sports matchups & live TV using StremTV + Nuvio + IPTV (720p+, listed channels only)",
+      "manifestUrl": "https://outlawed-sports.onrender.com/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 73,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "tv"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.nami.catalogs",
+      "name": "Nami Catalogs",
+      "version": "1.8.0",
+      "author": "nami-catalogs.onrender.com",
+      "sourceHost": "nami-catalogs.onrender.com",
+      "logoUrl": "https://nami-catalogs.onrender.com/logo.jpg",
+      "description": "Anime catalogs from AniList, MyAnimeList & Kitsu with automatic IMDb & Kitsu ID mapping (EN, IMDb>Kitsu).",
+      "manifestUrl": "https://nami-catalogs.onrender.com/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 74,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "series",
+        "anime"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
       "id": "community.nuvibox.addon",
       "name": "Nuvibox",
       "version": "1.0.0",
@@ -56,7 +174,69 @@
       "manifestUrl": "https://m.nuvibox.workers.dev/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 80,
+      "latencyMs": 76,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.opensubtitlesv3.pro",
+      "name": "opensubtitles PRO",
+      "version": "0.1.0",
+      "author": "dexter21767@gmail.com",
+      "sourceHost": "opensubtitlesv3-pro.dexter21767.com",
+      "logoUrl": "https://i.imgur.com/cGc1DXB.png",
+      "description": "ad-free and spam-free subtitles addon",
+      "manifestUrl": "https://opensubtitlesv3-pro.dexter21767.com/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 81,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.qwaktv",
+      "name": "Scrapist",
+      "version": "0.6.1",
+      "author": "scrapist.tv",
+      "sourceHost": "scrapist.tv",
+      "logoUrl": "https://scrapist.tv/addon/scrapist.png?v=2",
+      "description": "Movies, series and Live TV in Stremio or Nuvio. Connect debrid for movies and series.",
+      "manifestUrl": "https://scrapist.tv/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 82,
+      "nsfw": false,
+      "debridRequired": true,
+      "categories": [
+        "movie",
+        "series",
+        "anime",
+        "tv"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "app.xperience",
+      "name": "Xperience",
+      "version": "1.0.0",
+      "author": "xperience-app.com",
+      "sourceHost": "xperience-app.com",
+      "logoUrl": "https://xperience-app.com/icon-512.png",
+      "description": "Build your own home screen for Nuvio and Stremio: ready-made rows, collections with covers, AI search, badges and tracker sync. Press Configure to sign in and set up your personal add-on.",
+      "manifestUrl": "https://xperience-app.com/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 83,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -86,65 +266,6 @@
       "credit": "iptv-org"
     },
     {
-      "id": "com.xprn.notorrent",
-      "name": "Xporn",
-      "version": "1.0.0",
-      "author": "xprn.notorrent2.workers.dev",
-      "sourceHost": "xprn.notorrent2.workers.dev",
-      "logoUrl": "https://cdn.buymeacoffee.com/uploads/profile_pictures/11996648/2026/11/11/073036_profile_picture.png@300w_0e.webp",
-      "description": "+500K Videos | +50 Categories | Direct Streaming | Constantly Updated",
-      "manifestUrl": "https://xprn.notorrent2.workers.dev/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 90,
-      "nsfw": true,
-      "debridRequired": false,
-      "categories": [
-        "movie"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.opensubtitlesv3.pro",
-      "name": "opensubtitles PRO",
-      "version": "0.1.0",
-      "author": "dexter21767@gmail.com",
-      "sourceHost": "opensubtitlesv3-pro.dexter21767.com",
-      "logoUrl": "https://i.imgur.com/cGc1DXB.png",
-      "description": "ad-free and spam-free subtitles addon",
-      "manifestUrl": "https://opensubtitlesv3-pro.dexter21767.com/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 93,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "pw.ers.netflix-catalog",
-      "name": "Streaming Catalogs",
-      "version": "1.1.1",
-      "author": "7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club",
-      "sourceHost": "7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club",
-      "logoUrl": "https://play-lh.googleusercontent.com/TBRwjS_qfJCSj1m7zZB93FnpJM5fSpMA_wUlFDLxWAb45T9RmwBvQd5cWR5viJJOhkI",
-      "description": "Trending movies and series on Netflix, HBO Max, Disney+, Apple TV+ and more. Configure to choose your favourite services.",
-      "manifestUrl": "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 95,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
       "id": "org.stremio.opensubtitlesv3",
       "name": "OpenSubtitles v3",
       "version": "1.0.0",
@@ -163,22 +284,42 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "app.magnetar.stremio",
-      "name": "Magnetar",
-      "version": "0.0.3",
-      "author": "7e2a912be9c9-magnetar.baby-beamup.club",
-      "sourceHost": "7e2a912be9c9-magnetar.baby-beamup.club",
-      "logoUrl": "https://7e2a912be9c9-magnetar.baby-beamup.club/images/magnetar-icon.png",
-      "description": "Cat\u00e1logos de Cinemeta y Nuvio, FanPelis HLS, torrents en varios idiomas y MP4 de Internet Archive.",
-      "manifestUrl": "https://7e2a912be9c9-magnetar.baby-beamup.club/manifest.json",
+      "id": "org.moctale.stremio",
+      "name": "Moctale",
+      "version": "1.2.1",
+      "author": "temp-moctale-addon.onrender.com",
+      "sourceHost": "temp-moctale-addon.onrender.com",
+      "logoUrl": "https://temp-moctale-addon.onrender.com/logo.png",
+      "description": "Unofficial Stremio add-on for Moctale, a community movie and series rating site. Browse Moctale-ranked catalogs, see Meter scores with verdict breakdowns and colored vote splits, interest counts for unreleased titles, ge",
+      "manifestUrl": "https://temp-moctale-addon.onrender.com/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 96,
+      "latencyMs": 97,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
         "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "tv.wachd.stremio",
+      "name": "Wachd: Recommendations & Tracking",
+      "version": "1.2.0",
+      "author": "wachd.tv",
+      "sourceHost": "wachd.tv",
+      "logoUrl": "https://wachd.tv/icon-512.png",
+      "description": "Personal recommendations, trending shows and movies, and your Wachd watchlist and Up next on your home screen. What you watch is tracked automatically. Free Wachd account needed.",
+      "manifestUrl": "https://wachd.tv/v1/stremio/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 99,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "series",
+        "movie"
       ],
       "credit": "stremio-addons.net"
     },
@@ -203,21 +344,59 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "org.adult.stremio.addon",
-      "name": "Adult Stremio Addon",
-      "version": "4.2.2",
-      "author": "asa.00696900.xyz",
-      "sourceHost": "asa.00696900.xyz",
-      "logoUrl": "https://asa.00696900.xyz/icon-512.png",
-      "description": "Adult content with a ton of customization, and enhanced metadata (posters, scene info, performers, etc). Supports Real-Debrid and TorBox streaming. Click CONFIGURE before installing to add tokens and customize your catal",
-      "manifestUrl": "https://asa.00696900.xyz/manifest.json",
+      "id": "io.github.rahulrex0.reelfern",
+      "name": "ReelFern \u2022 Movie Recommendation Rows",
+      "version": "1.1.1",
+      "author": "reelfern.me",
+      "sourceHost": "reelfern.me",
+      "logoUrl": "https://reelfern.me/icon.svg",
+      "description": "Personal movie recommendations from IMDb and Letterboxd ratings, Stremio and Nuvio watch history (movies only \u2014 TV series are not included yet). Configure at https://reelfern.me/configure",
+      "manifestUrl": "https://reelfern.me/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 107,
-      "nsfw": true,
-      "debridRequired": true,
+      "latencyMs": 105,
+      "nsfw": false,
+      "debridRequired": false,
       "categories": [
-        "porn"
+        "movie"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.mistletoe-marathon.griffin",
+      "name": "Mistletoe Marathon",
+      "version": "2.0.0",
+      "author": "griffinledingham.github.io",
+      "sourceHost": "griffinledingham.github.io",
+      "logoUrl": "https://griffinledingham.github.io/mistletoe-marathon-stremio-addon/assets/logo.png",
+      "description": "338 made-for-TV Christmas romance movies (2010\u20132026), browsable by year or by rating. Catalog only, no streams. Small-town bakeries, big-city executives, and at least one prince, guaranteed.",
+      "manifestUrl": "https://griffinledingham.github.io/mistletoe-marathon-stremio-addon/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 109,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.criterion.popular",
+      "name": "Criterion Collection",
+      "version": "2.0.0",
+      "author": "kendall-lang.github.io",
+      "sourceHost": "kendall-lang.github.io",
+      "logoUrl": "https://kendall-lang.github.io/criterion-stremio/logo.png",
+      "description": "Unofficial. A daily mix of the Criterion Collection's most popular films right now, refreshed every day, as a row on your Stremio home screen. Not affiliated with The Criterion Collection.",
+      "manifestUrl": "https://kendall-lang.github.io/criterion-stremio/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 110,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie"
       ],
       "credit": "stremio-addons.net"
     },
@@ -242,18 +421,18 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.streambetter",
-      "name": "Streambetter",
-      "version": "1.0.0",
-      "author": "streambetter.me",
-      "sourceHost": "streambetter.me",
-      "logoUrl": "https://streambetter.me/favicon.png",
-      "description": "Filmes e s\u00e9ries do cat\u00e1logo Streambetter. Tocam direto, sem an\u00fancio e sem intermedi\u00e1rio.",
-      "manifestUrl": "https://streambetter.me/api/addon/manifest.json",
+      "id": "xyz.13377001.stremthru.sidekick",
+      "name": "Stremio Sidekick",
+      "version": "0.106.0",
+      "author": "stremthru.13377001.xyz",
+      "sourceHost": "stremthru.13377001.xyz",
+      "logoUrl": "https://emojiapi.dev/api/v1/sparkles/256.png",
+      "description": "Extra Features for Stremio",
+      "manifestUrl": "https://stremthru.13377001.xyz/stremio/sidekick/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 115,
-      "nsfw": true,
+      "latencyMs": 113,
+      "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
@@ -281,22 +460,24 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "local.subs.translator",
-      "name": "Local Subs",
-      "version": "0.1.0",
-      "author": "yuvalrubinil.github.io",
-      "sourceHost": "yuvalrubinil.github.io",
-      "logoUrl": "https://yuvalrubinil.github.io/local-subs/logo.png",
-      "description": "Self-hosted: translates subtitles into your language with a translation model running on your own GPU. You install it on your own computer; press Configure for the instructions.",
-      "manifestUrl": "https://yuvalrubinil.github.io/local-subs/manifest.json",
+      "id": "com.supreme.railway.addon",
+      "name": "SUPREME",
+      "version": "0.1.9",
+      "author": "supreme.aqvenr.workers.dev",
+      "sourceHost": "supreme.aqvenr.workers.dev",
+      "logoUrl": "https://supreme.aqvenr.workers.dev/images/logo-stremio.png?v=0.1.9",
+      "description": "Find playback options for movies, series, and anime, filtered and sorted your way.",
+      "manifestUrl": "https://supreme.aqvenr.workers.dev/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 116,
+      "latencyMs": 119,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
-        "series"
+        "series",
+        "anime",
+        "other"
       ],
       "credit": "stremio-addons.net"
     },
@@ -319,6 +500,65 @@
       "credit": "stremio-addons.net"
     },
     {
+      "id": "com.local.subtitles.manager",
+      "name": "Stremio Local Subtitles Manager",
+      "version": "1.0.1",
+      "author": "dennisrosa.github.io",
+      "sourceHost": "dennisrosa.github.io",
+      "logoUrl": "https://dennisrosa.github.io/stremio-local-subtitles-manager/img/logo.png",
+      "description": "Remote manager for local subtitles. Reinstall the add-on if the IP changes.",
+      "manifestUrl": "https://dennisrosa.github.io/stremio-local-subtitles-manager/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 121,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "com.stremio.kickaddon",
+      "name": "Kick Live",
+      "version": "1.4.0",
+      "author": "marcosl84.github.io",
+      "sourceHost": "marcosl84.github.io",
+      "logoUrl": "https://kick.com/favicon.ico",
+      "description": "Canais ao vivo brasileiros da Twitch e Kick, atualizados automaticamente",
+      "manifestUrl": "https://marcosl84.github.io/stremio-kick-addon/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 126,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "live"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.dhakaflix.bdix",
+      "name": "DhakaFlix",
+      "version": "1.0.0",
+      "author": "dhakaflix-five.vercel.app",
+      "sourceHost": "dhakaflix-five.vercel.app",
+      "logoUrl": "",
+      "description": "Every DhakaFlix (BDIX) movie, series, anime, documentary and wrestling section. Adds DhakaFlix streams to Stremio titles and DhakaFlix catalogs. Needs an ISP with DhakaFlix access.",
+      "manifestUrl": "https://dhakaflix-five.vercel.app/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 128,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
       "id": "community.muft",
       "name": "Muft",
       "version": "1.20261216.2033",
@@ -329,7 +569,7 @@
       "manifestUrl": "https://ruthlessruler.github.io/muft-stremio-addon/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 123,
+      "latencyMs": 134,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -339,33 +579,14 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "io.github.rahulrex0.reelfern",
-      "name": "ReelFern \u2022 Movie Recommendation Rows",
-      "version": "1.1.1",
-      "author": "reelfern.me",
-      "sourceHost": "reelfern.me",
-      "logoUrl": "https://reelfern.me/icon.svg",
-      "description": "Personal movie recommendations from IMDb and Letterboxd ratings, Stremio and Nuvio watch history (movies only \u2014 TV series are not included yet). Configure at https://reelfern.me/configure",
-      "manifestUrl": "https://reelfern.me/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 134,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.supreme.railway.addon",
-      "name": "SUPREME",
-      "version": "0.1.9",
-      "author": "supreme.aqvenr.workers.dev",
-      "sourceHost": "supreme.aqvenr.workers.dev",
-      "logoUrl": "https://supreme.aqvenr.workers.dev/images/logo-stremio.png?v=0.1.9",
-      "description": "Find playback options for movies, series, and anime, filtered and sorted your way.",
-      "manifestUrl": "https://supreme.aqvenr.workers.dev/manifest.json",
+      "id": "org.oursubx.stremio",
+      "name": "OurSubX | Smart Subtitles",
+      "version": "2.2.2",
+      "author": "hctu4hbs@gmail.com",
+      "sourceHost": "oursubx.vercel.app",
+      "logoUrl": "https://oursubx.vercel.app/logo.png",
+      "description": "Smart subtitles for movies and series from SubDL and OpenSubtitles in 33 languages: Arabic, English, Spanish, French, German, Brazilian Portuguese, European Portuguese, Italian, Turkish, Hindi, Russian, Japanese, Korean,",
+      "manifestUrl": "https://oursubx.vercel.app/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
       "latencyMs": 134,
@@ -373,30 +594,47 @@
       "debridRequired": false,
       "categories": [
         "movie",
-        "series",
-        "anime",
-        "other"
+        "series"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "com.ndamalos.greekio",
-      "name": "Greekio",
-      "version": "0.7.0",
-      "author": "greekio.ndamalos.workers.dev",
-      "sourceHost": "greekio.ndamalos.workers.dev",
-      "logoUrl": "https://greekio.ndamalos.workers.dev/assets/greekio.png",
-      "description": "Live TV, radio, series and films from Greek channels. Channels: ERT, MEGA, ANT1, Alpha, Star, Skai, Open, MAK TV, Action24, ONE, Kontra, Groovy, \u0392\u03bf\u03c5\u03bb\u03ae, \u0395\u03a1\u03a4 \u0391\u03c1\u03c7\u03b5\u03af\u03bf, YouTube (official channels), \u039a\u03cd\u03c0\u03c1\u03bf\u03c2, \u03a0\u03b5\u03c1\u03b9\u03c6\u03b5\u03c1\u03b5\u03b9\u03b1\u03ba\u03ac, Radio",
-      "manifestUrl": "https://greekio.ndamalos.workers.dev/manifest.json",
+      "id": "org.watchvault.vod",
+      "name": "WatchVault VOD",
+      "version": "1.2.0",
+      "author": "vod.20100320.xyz",
+      "sourceHost": "vod.20100320.xyz",
+      "logoUrl": "https://vod.20100320.xyz/logo.png",
+      "description": "WatchVault: Huge Media Vault On Demand. Movies and TV series with English audio filtering, SubDL English subtitles, and TMDB requests. Requires a private PWV token from https://vod.20100320.xyz to browse and play.",
+      "manifestUrl": "https://vod.20100320.xyz/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 139,
+      "latencyMs": 136,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
-        "tv",
-        "series",
-        "movie"
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "local.subs.translator",
+      "name": "Local Subs",
+      "version": "0.1.0",
+      "author": "yuvalrubinil.github.io",
+      "sourceHost": "yuvalrubinil.github.io",
+      "logoUrl": "https://yuvalrubinil.github.io/local-subs/logo.png",
+      "description": "Self-hosted: translates subtitles into your language with a translation model running on your own GPU. You install it on your own computer; press Configure for the instructions.",
+      "manifestUrl": "https://yuvalrubinil.github.io/local-subs/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 140,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
       ],
       "credit": "stremio-addons.net"
     },
@@ -442,74 +680,14 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.food.stories",
-      "name": "Food Stories",
-      "version": "1.0.0",
-      "author": "h-gate.site",
-      "sourceHost": "h-gate.site",
-      "logoUrl": "https://h-gate.site/food-logo.png?v=3",
-      "description": "Do you watch TV while you eat? Food Stories is the perfect dinner companion. It's a hand-picked collection of food films, dramas, anime and documentaries, from late-night comfort like Midnight Diner and Ramen Daisuki Koi",
-      "manifestUrl": "https://h-gate.site/food-stories/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 145,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "Food Stories",
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.stremio.kickaddon",
-      "name": "Kick Live",
-      "version": "1.4.0",
-      "author": "marcosl84.github.io",
-      "sourceHost": "marcosl84.github.io",
-      "logoUrl": "https://kick.com/favicon.ico",
-      "description": "Canais ao vivo brasileiros da Twitch e Kick, atualizados automaticamente",
-      "manifestUrl": "https://marcosl84.github.io/stremio-kick-addon/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 146,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "live"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.javstremio",
-      "name": "Stremio JAV Database Addon",
-      "version": "1.0.17",
-      "author": "javstremio.ddns.net",
-      "sourceHost": "javstremio.ddns.net",
-      "logoUrl": "https://www.stremio.com/website/stremio-logo-small.png",
-      "description": "Stremio JAV Database Addon 1.0.17. This is only a metadata scraper.",
-      "manifestUrl": "https://javstremio.ddns.net/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 149,
-      "nsfw": true,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.local.subtitles.manager",
-      "name": "Stremio Local Subtitles Manager",
-      "version": "1.0.1",
-      "author": "dennisrosa.github.io",
-      "sourceHost": "dennisrosa.github.io",
-      "logoUrl": "https://dennisrosa.github.io/stremio-local-subtitles-manager/img/logo.png",
-      "description": "Remote manager for local subtitles. Reinstall the add-on if the IP changes.",
-      "manifestUrl": "https://dennisrosa.github.io/stremio-local-subtitles-manager/manifest.json",
+      "id": "com.screenheroes.metadata",
+      "name": "Screen Heroes",
+      "version": "1.1.0",
+      "author": "screen-heroes.vercel.app",
+      "sourceHost": "screen-heroes.vercel.app",
+      "logoUrl": "https://screen-heroes.vercel.app/icons/logo.png",
+      "description": "Curated DC & Marvel movies, live-action series, and animations in release and chronological order across 10 languages, with optional TMDB & IMDb enrichment.",
+      "manifestUrl": "https://screen-heroes.vercel.app/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
       "latencyMs": 151,
@@ -522,96 +700,17 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "org.raghav.sources",
-      "name": "Raghav Sources",
-      "version": "1.0.0",
-      "author": "raghav-sources.freedomgamingyt-c35.workers.dev",
-      "sourceHost": "raghav-sources.freedomgamingyt-c35.workers.dev",
-      "logoUrl": "https://i.pinimg.com/236x/bb/d4/4b/bbd44b37f18e40a01543b8b4721b1cce.jpg",
-      "description": "Hindi / English / multi-audio sources ported from the raghav Cloudstream repo \u2014 movies, series and anime.",
-      "manifestUrl": "https://raghav-sources.freedomgamingyt-c35.workers.dev/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 160,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "org.oursubx.stremio",
-      "name": "OurSubX | Smart Subtitles",
-      "version": "2.2.2",
-      "author": "hctu4hbs@gmail.com",
-      "sourceHost": "oursubx.vercel.app",
-      "logoUrl": "https://oursubx.vercel.app/logo.png",
-      "description": "Smart subtitles for movies and series from SubDL and OpenSubtitles in 33 languages: Arabic, English, Spanish, French, German, Brazilian Portuguese, European Portuguese, Italian, Turkish, Hindi, Russian, Japanese, Korean,",
-      "manifestUrl": "https://oursubx.vercel.app/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 161,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.screenheroes.metadata",
-      "name": "Screen Heroes",
-      "version": "1.1.0",
-      "author": "screen-heroes.vercel.app",
-      "sourceHost": "screen-heroes.vercel.app",
-      "logoUrl": "https://screen-heroes.vercel.app/icons/logo.png",
-      "description": "Curated DC & Marvel movies, live-action series, and animations in release and chronological order across 10 languages, with optional TMDB & IMDb enrichment.",
-      "manifestUrl": "https://screen-heroes.vercel.app/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 164,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.mistletoe-marathon.griffin",
-      "name": "Mistletoe Marathon",
+      "id": "com.yaysuperherologs.marveladdon",
+      "name": "Marvel",
       "version": "2.0.0",
-      "author": "griffinledingham.github.io",
-      "sourceHost": "griffinledingham.github.io",
-      "logoUrl": "https://griffinledingham.github.io/mistletoe-marathon-stremio-addon/assets/logo.png",
-      "description": "338 made-for-TV Christmas romance movies (2010\u20132026), browsable by year or by rating. Catalog only, no streams. Small-town bakeries, big-city executives, and at least one prince, guaranteed.",
-      "manifestUrl": "https://griffinledingham.github.io/mistletoe-marathon-stremio-addon/manifest.json",
+      "author": "jpnapsp@gmail.com",
+      "sourceHost": "yay-superherologs2.vercel.app",
+      "logoUrl": "https://raw.githubusercontent.com/joaogonp/addon-marvel/main/public/assets/icon.png",
+      "description": "Watch the entire Marvel catalog! MCU and X-Men (chronologically organized), Movies, Series, and Animations!",
+      "manifestUrl": "https://yay-superherologs2.vercel.app/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 174,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "xyz.13377001.stremthru.sidekick",
-      "name": "Stremio Sidekick",
-      "version": "0.106.0",
-      "author": "stremthru.13377001.xyz",
-      "sourceHost": "stremthru.13377001.xyz",
-      "logoUrl": "https://emojiapi.dev/api/v1/sparkles/256.png",
-      "description": "Extra Features for Stremio",
-      "manifestUrl": "https://stremthru.13377001.xyz/stremio/sidekick/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 174,
+      "latencyMs": 158,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -631,7 +730,7 @@
       "manifestUrl": "https://cows.infiniterra.live/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 177,
+      "latencyMs": 165,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -640,17 +739,38 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "com.yaysuperherologs.marveladdon",
-      "name": "Marvel",
-      "version": "2.0.0",
-      "author": "jpnapsp@gmail.com",
-      "sourceHost": "yay-superherologs2.vercel.app",
-      "logoUrl": "https://raw.githubusercontent.com/joaogonp/addon-marvel/main/public/assets/icon.png",
-      "description": "Watch the entire Marvel catalog! MCU and X-Men (chronologically organized), Movies, Series, and Animations!",
-      "manifestUrl": "https://yay-superherologs2.vercel.app/manifest.json",
+      "id": "com.stremio.HdHub",
+      "name": "HdHub",
+      "version": "1.0.7",
+      "author": "hdhub.thevolecitor.qzz.io",
+      "sourceHost": "hdhub.thevolecitor.qzz.io",
+      "logoUrl": "http://hdhub.thevolecitor.qzz.io/logo.png",
+      "description": "Watch movies and series from HdHub.",
+      "manifestUrl": "https://hdhub.thevolecitor.qzz.io/eyJ0b3Jib3giOiJ1bnNldCIsInF1YWxpdGllcyI6IjIxNjBwLDEwODBwLDcyMHAiLCJzb3J0IjoiZGVzYyJ9/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 177,
+      "latencyMs": 171,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "HdHub"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "com.yaysuperherologs.dcaddon",
+      "name": "DC Universe",
+      "version": "1.2.1",
+      "author": "nayifveliya99@gmail.com",
+      "sourceHost": "yay-superherologs1.vercel.app",
+      "logoUrl": "https://github.com/tapframe/addon-dc/blob/main/assets/icon.png?raw=true",
+      "description": "Explore the DC Universe by release date, movies, series, and animations!",
+      "manifestUrl": "https://yay-superherologs1.vercel.app/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 175,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -660,22 +780,21 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "cc.wixct.turkar",
-      "name": "Tarboosh",
-      "version": "2.84.8",
-      "author": "tarboosh.wixct.cc",
-      "sourceHost": "tarboosh.wixct.cc",
-      "logoUrl": "https://tarboosh.wixct.cc/logo.png?v=4",
-      "description": "\u0637\u0631\u0628\u0648\u0634: \u0645\u0633\u0644\u0633\u0644\u0627\u062a \u0648\u0623\u0641\u0644\u0627\u0645 \u062a\u0631\u0643\u064a\u0629 \u0648\u0639\u0631\u0628\u064a\u0629 \u0648\u0623\u062c\u0646\u0628\u064a\u0629 \u0648\u0623\u0646\u0645\u064a \u0648\u0643\u0631\u062a\u0648\u0646\u060c \u0645\u062a\u0631\u062c\u0645\u0629 \u0648\u0645\u062f\u0628\u0644\u062c\u0629\u060c \u0631\u0648\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 \u0645\u0648\u0627\u0642\u0639 \u0639\u0631\u0628\u064a\u0629.",
-      "manifestUrl": "https://tarboosh.wixct.cc/manifest.json",
+      "id": "org.adult.stremio.addon",
+      "name": "Adult Stremio Addon",
+      "version": "4.2.2",
+      "author": "asa.00696900.xyz",
+      "sourceHost": "asa.00696900.xyz",
+      "logoUrl": "https://asa.00696900.xyz/icon-512.png",
+      "description": "Adult content with a ton of customization, and enhanced metadata (posters, scene info, performers, etc). Supports Real-Debrid and TorBox streaming. Click CONFIGURE before installing to add tokens and customize your catal",
+      "manifestUrl": "https://asa.00696900.xyz/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 179,
-      "nsfw": false,
-      "debridRequired": false,
+      "latencyMs": 176,
+      "nsfw": true,
+      "debridRequired": true,
       "categories": [
-        "movie",
-        "series"
+        "porn"
       ],
       "credit": "stremio-addons.net"
     },
@@ -699,158 +818,39 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.pina-preload",
-      "name": "Pina Preload",
+      "id": "com.ndamalos.greekio",
+      "name": "Greekio",
       "version": "0.7.0",
-      "author": "pina-preload.xtevl.workers.dev",
-      "sourceHost": "pina-preload.xtevl.workers.dev",
-      "logoUrl": "https://pina-preload.xtevl.workers.dev/assets/logo-v1.png",
-      "description": "Open an episode to preload the next ones. Browse what is ready or downloading in your Real-Debrid, TorBox or AllDebrid account.",
-      "manifestUrl": "https://pina-preload.xtevl.workers.dev/manifest.json",
+      "author": "greekio.ndamalos.workers.dev",
+      "sourceHost": "greekio.ndamalos.workers.dev",
+      "logoUrl": "https://greekio.ndamalos.workers.dev/assets/greekio.png",
+      "description": "Live TV, radio, series and films from Greek channels. Channels: ERT, MEGA, ANT1, Alpha, Star, Skai, Open, MAK TV, Action24, ONE, Kontra, Groovy, \u0392\u03bf\u03c5\u03bb\u03ae, \u0395\u03a1\u03a4 \u0391\u03c1\u03c7\u03b5\u03af\u03bf, YouTube (official channels), \u039a\u03cd\u03c0\u03c1\u03bf\u03c2, \u03a0\u03b5\u03c1\u03b9\u03c6\u03b5\u03c1\u03b5\u03b9\u03b1\u03ba\u03ac, Radio",
+      "manifestUrl": "https://greekio.ndamalos.workers.dev/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 184,
-      "nsfw": false,
-      "debridRequired": true,
-      "categories": [
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.qwaktv",
-      "name": "Scrapist",
-      "version": "0.6.1",
-      "author": "scrapist.tv",
-      "sourceHost": "scrapist.tv",
-      "logoUrl": "https://scrapist.tv/addon/scrapist.png?v=2",
-      "description": "Movies, series and Live TV in Stremio or Nuvio. Connect debrid for movies and series.",
-      "manifestUrl": "https://scrapist.tv/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 184,
-      "nsfw": false,
-      "debridRequired": true,
-      "categories": [
-        "movie",
-        "series",
-        "anime",
-        "tv"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.criterion.popular",
-      "name": "Criterion Collection",
-      "version": "2.0.0",
-      "author": "kendall-lang.github.io",
-      "sourceHost": "kendall-lang.github.io",
-      "logoUrl": "https://kendall-lang.github.io/criterion-stremio/logo.png",
-      "description": "Unofficial. A daily mix of the Criterion Collection's most popular films right now, refreshed every day, as a row on your Stremio home screen. Not affiliated with The Criterion Collection.",
-      "manifestUrl": "https://kendall-lang.github.io/criterion-stremio/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 185,
+      "latencyMs": 188,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
+        "tv",
+        "series",
         "movie"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "org.moctale.stremio",
-      "name": "Moctale",
-      "version": "1.2.1",
-      "author": "temp-moctale-addon.onrender.com",
-      "sourceHost": "temp-moctale-addon.onrender.com",
-      "logoUrl": "https://temp-moctale-addon.onrender.com/logo.png",
-      "description": "Unofficial Stremio add-on for Moctale, a community movie and series rating site. Browse Moctale-ranked catalogs, see Meter scores with verdict breakdowns and colored vote splits, interest counts for unreleased titles, ge",
-      "manifestUrl": "https://temp-moctale-addon.onrender.com/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 186,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "org.watchvault.vod",
-      "name": "WatchVault VOD",
-      "version": "1.2.0",
-      "author": "vod.20100320.xyz",
-      "sourceHost": "vod.20100320.xyz",
-      "logoUrl": "https://vod.20100320.xyz/logo.png",
-      "description": "WatchVault: Huge Media Vault On Demand. Movies and TV series with English audio filtering, SubDL English subtitles, and TMDB requests. Requires a private PWV token from https://vod.20100320.xyz to browse and play.",
-      "manifestUrl": "https://vod.20100320.xyz/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 187,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.yaysuperherologs.dcaddon",
-      "name": "DC Universe",
-      "version": "1.2.1",
-      "author": "nayifveliya99@gmail.com",
-      "sourceHost": "yay-superherologs1.vercel.app",
-      "logoUrl": "https://github.com/tapframe/addon-dc/blob/main/assets/icon.png?raw=true",
-      "description": "Explore the DC Universe by release date, movies, series, and animations!",
-      "manifestUrl": "https://yay-superherologs1.vercel.app/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 187,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "app.xperience",
-      "name": "Xperience",
-      "version": "1.0.0",
-      "author": "xperience-app.com",
-      "sourceHost": "xperience-app.com",
-      "logoUrl": "https://xperience-app.com/icon-512.png",
-      "description": "Build your own home screen for Nuvio and Stremio: ready-made rows, collections with covers, AI search, badges and tracker sync. Press Configure to sign in and set up your personal add-on.",
-      "manifestUrl": "https://xperience-app.com/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 192,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.letterboxd.comments",
-      "name": "Reviews & Comments",
-      "version": "0.1.1",
-      "author": "stremio-comment-section.vercel.app",
-      "sourceHost": "stremio-comment-section.vercel.app",
-      "logoUrl": "https://stremio-comment-section.vercel.app/logo.png",
-      "description": "Movies: Letterboxd reviews. Series/episodes: Trakt comments. Shown in the stream list; click a row to open it.",
-      "manifestUrl": "https://stremio-comment-section.vercel.app/manifest.json",
+      "id": "community.javstremio",
+      "name": "Stremio JAV Database Addon",
+      "version": "1.0.17",
+      "author": "javstremio.ddns.net",
+      "sourceHost": "javstremio.ddns.net",
+      "logoUrl": "https://www.stremio.com/website/stremio-logo-small.png",
+      "description": "Stremio JAV Database Addon 1.0.17. This is only a metadata scraper.",
+      "manifestUrl": "https://javstremio.ddns.net/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
       "latencyMs": 194,
-      "nsfw": false,
+      "nsfw": true,
       "debridRequired": false,
       "categories": [
         "movie",
@@ -879,57 +879,77 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.dhakaflix.bdix",
-      "name": "DhakaFlix",
+      "id": "community.food.stories",
+      "name": "Food Stories",
       "version": "1.0.0",
-      "author": "dhakaflix-five.vercel.app",
-      "sourceHost": "dhakaflix-five.vercel.app",
-      "logoUrl": "",
-      "description": "Every DhakaFlix (BDIX) movie, series, anime, documentary and wrestling section. Adds DhakaFlix streams to Stremio titles and DhakaFlix catalogs. Needs an ISP with DhakaFlix access.",
-      "manifestUrl": "https://dhakaflix-five.vercel.app/manifest.json",
+      "author": "h-gate.site",
+      "sourceHost": "h-gate.site",
+      "logoUrl": "https://h-gate.site/food-logo.png?v=3",
+      "description": "Do you watch TV while you eat? Food Stories is the perfect dinner companion. It's a hand-picked collection of food films, dramas, anime and documentaries, from late-night comfort like Midnight Diner and Ramen Daisuki Koi",
+      "manifestUrl": "https://h-gate.site/food-stories/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 198,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "Food Stories",
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "org.raghav.sources",
+      "name": "Raghav Sources",
+      "version": "1.0.0",
+      "author": "raghav-sources.freedomgamingyt-c35.workers.dev",
+      "sourceHost": "raghav-sources.freedomgamingyt-c35.workers.dev",
+      "logoUrl": "https://i.pinimg.com/236x/bb/d4/4b/bbd44b37f18e40a01543b8b4721b1cce.jpg",
+      "description": "Hindi / English / multi-audio sources ported from the raghav Cloudstream repo \u2014 movies, series and anime.",
+      "manifestUrl": "https://raghav-sources.freedomgamingyt-c35.workers.dev/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 199,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.pina-preload",
+      "name": "Pina Preload",
+      "version": "0.7.0",
+      "author": "pina-preload.xtevl.workers.dev",
+      "sourceHost": "pina-preload.xtevl.workers.dev",
+      "logoUrl": "https://pina-preload.xtevl.workers.dev/assets/logo-v1.png",
+      "description": "Open an episode to preload the next ones. Browse what is ready or downloading in your Real-Debrid, TorBox or AllDebrid account.",
+      "manifestUrl": "https://pina-preload.xtevl.workers.dev/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 202,
+      "nsfw": false,
+      "debridRequired": true,
+      "categories": [
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "stremio.org.liked",
+      "name": "Stremio Liked",
+      "version": "0.1.0",
+      "author": "likes.stremio.com",
+      "sourceHost": "likes.stremio.com",
+      "logoUrl": "https://likes.stremio.com/images/liked.png",
+      "description": "Official Stremio liked movies / series catalogs for your account",
+      "manifestUrl": "https://likes.stremio.com/addons/liked/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
       "latencyMs": 218,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "br.pomfy.superflix.catalogos",
-      "name": "Pomfy + SuperFlix Cat\u00e1logos",
-      "version": "1.0.0",
-      "author": "pomfy-superflix-catalogos.moisescabral580.workers.dev",
-      "sourceHost": "pomfy-superflix-catalogos.moisescabral580.workers.dev",
-      "logoUrl": "",
-      "description": "Cat\u00e1logos da Pomfy e da SuperFlix em portugu\u00eas. S\u00f3 cat\u00e1logos, sem streams: a reprodu\u00e7\u00e3o \u00e9 pelos outros addons, como o Torrentio.",
-      "manifestUrl": "https://pomfy-superflix-catalogos.moisescabral580.workers.dev/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 219,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.subsyncar",
-      "name": "SubSyncer",
-      "version": "1.7.99",
-      "author": "subsyncer.wixct.cc",
-      "sourceHost": "subsyncer.wixct.cc",
-      "logoUrl": "https://subsyncer.wixct.cc/logo.png?v=1.7.99",
-      "description": "Ranks, verifies and repairs subtitles so the best match for the release you are playing is first.",
-      "manifestUrl": "https://subsyncer.wixct.cc/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 223,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -949,112 +969,11 @@
       "manifestUrl": "https://h-gate.site/freejav/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 224,
+      "latencyMs": 223,
       "nsfw": true,
       "debridRequired": false,
       "categories": [
         "JAV"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "stremio.org.liked",
-      "name": "Stremio Liked",
-      "version": "0.1.0",
-      "author": "likes.stremio.com",
-      "sourceHost": "likes.stremio.com",
-      "logoUrl": "https://likes.stremio.com/images/liked.png",
-      "description": "Official Stremio liked movies / series catalogs for your account",
-      "manifestUrl": "https://likes.stremio.com/addons/liked/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 241,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "stremio.addons.mediafusion|elfhosted",
-      "name": "MediaFusion | ElfHosted",
-      "version": "6.3.0",
-      "author": "abuse@elfhosted.com",
-      "sourceHost": "mediafusion.elfhosted.com",
-      "logoUrl": "https://raw.githubusercontent.com/mhdzumair/MediaFusion/main/resources/images/mediafusion_logo.png",
-      "description": "MediaFusion \u2014 universal torrent & debrid streaming addon for Stremio",
-      "manifestUrl": "https://mediafusion.elfhosted.com/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 242,
-      "nsfw": false,
-      "debridRequired": true,
-      "categories": [
-        "movie",
-        "series",
-        "tv",
-        "events"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.f1live",
-      "name": "F1 Live",
-      "version": "0.12.0",
-      "author": "f290f50675d2-f1live.baby-beamup.club",
-      "sourceHost": "f290f50675d2-f1live.baby-beamup.club",
-      "logoUrl": "https://f290f50675d2-f1live.baby-beamup.club/logo.png",
-      "description": "Ready to enter the cockpit?",
-      "manifestUrl": "https://f290f50675d2-f1live.baby-beamup.club/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 242,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "tv"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "community.nexotv",
-      "name": "NexoTV",
-      "version": "3.4.0",
-      "author": "263f84288ddb-nexotv.baby-beamup.club",
-      "sourceHost": "263f84288ddb-nexotv.baby-beamup.club",
-      "logoUrl": "https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg",
-      "description": "Stream your IPTV channels in Stremio",
-      "manifestUrl": "https://263f84288ddb-nexotv.baby-beamup.club/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 250,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "tv"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.aiostreams.viren070",
-      "name": "AIOStreams | ElfHosted",
-      "version": "2.39.2",
-      "author": "aiostreams.elfhosted.com",
-      "sourceHost": "aiostreams.elfhosted.com",
-      "logoUrl": "https://raw.githubusercontent.com/Viren070/AIOStreams/refs/heads/main/packages/frontend/public/logo.png",
-      "description": "AIOStreams brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.",
-      "manifestUrl": "https://aiostreams.elfhosted.com/stremio/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 254,
-      "nsfw": false,
-      "debridRequired": true,
-      "categories": [
-        "movie",
-        "series"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1069,30 +988,10 @@
       "manifestUrl": "https://dirty-pink.ers.pw/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 264,
+      "latencyMs": 234,
       "nsfw": true,
       "debridRequired": true,
       "categories": [
-        "movie"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "gayplus.addon",
-      "name": "Gay+",
-      "version": "1.15.0",
-      "author": "contact@gayplus.app",
-      "sourceHost": "gayplus.app",
-      "logoUrl": "https://gayplus.app/logo-256.png",
-      "description": "Gay porn for Stremio: a free, gay-only adult (18+, NSFW, XXX) catalog of porn tube videos from xVideos, xHamster and Gaytube, in rows: New, Popular, Trending today, Top rated, Full length, Twinks, Daddies, Muscle & Hunks",
-      "manifestUrl": "https://gayplus.app/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 273,
-      "nsfw": true,
-      "debridRequired": false,
-      "categories": [
-        "Gay",
         "movie"
       ],
       "credit": "stremio-addons.net"
@@ -1108,7 +1007,7 @@
       "manifestUrl": "https://comet.elfhosted.com/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 274,
+      "latencyMs": 249,
       "nsfw": false,
       "debridRequired": true,
       "categories": [
@@ -1120,41 +1019,23 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "tv.wachd.stremio",
-      "name": "Wachd: Recommendations & Tracking",
-      "version": "1.2.0",
-      "author": "wachd.tv",
-      "sourceHost": "wachd.tv",
-      "logoUrl": "https://wachd.tv/icon-512.png",
-      "description": "Personal recommendations, trending shows and movies, and your Wachd watchlist and Up next on your home screen. What you watch is tracked automatically. Free Wachd account needed.",
-      "manifestUrl": "https://wachd.tv/v1/stremio/manifest.json",
+      "id": "community.meteor",
+      "name": "Meteor",
+      "version": "1.0.0",
+      "author": "meteorfortheweebs.midnightignite.me",
+      "sourceHost": "meteorfortheweebs.midnightignite.me",
+      "logoUrl": "https://meteorfortheweebs.midnightignite.me/logo.png?v=d9038f75b2f216b7",
+      "description": "Conservative, franchise-aware torrent matching.",
+      "manifestUrl": "https://meteorfortheweebs.midnightignite.me/stremio/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 281,
+      "latencyMs": 267,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
+        "movie",
         "series",
-        "movie"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "pt.lsoares.parlamento",
-      "name": "ARTV :: canal parlamento",
-      "version": "0.3.1",
-      "author": "tvs-de-portugal.fly.dev",
-      "sourceHost": "tvs-de-portugal.fly.dev",
-      "logoUrl": "https://tvs-de-portugal.fly.dev/parlamento/favicon.png?v=0.3.1",
-      "description": "\ud83c\udfdb\ufe0f\ud83c\uddf5\ud83c\uddf9\ud83d\udcfa O canal em direto, as sess\u00f5es plen\u00e1rias, as comiss\u00f5es e as reportagens da Assembleia da Rep\u00fablica. Addon n\u00e3o oficial.",
-      "manifestUrl": "https://tvs-de-portugal.fly.dev/parlamento/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 289,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie"
+        "anime"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1169,31 +1050,12 @@
       "manifestUrl": "https://peerflix.mov/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 303,
+      "latencyMs": 287,
       "nsfw": false,
       "debridRequired": true,
       "categories": [
         "movie",
         "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "dev.local.iptvsportstest",
-      "name": "Outlawed Sports",
-      "version": "0.35.6",
-      "author": "outlawed-sports.onrender.com",
-      "sourceHost": "outlawed-sports.onrender.com",
-      "logoUrl": "https://i.imgur.com/0VUJUbZ.png",
-      "description": "Daily sports matchups & live TV using StremTV + Nuvio + IPTV (720p+, listed channels only)",
-      "manifestUrl": "https://outlawed-sports.onrender.com/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 313,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "tv"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1208,7 +1070,7 @@
       "manifestUrl": "https://addon-stremio-mix-de-catalogos.tmssts23.workers.dev/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 322,
+      "latencyMs": 288,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1218,22 +1080,63 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.nami.catalogs",
-      "name": "Nami Catalogs",
-      "version": "1.8.0",
-      "author": "nami-catalogs.onrender.com",
-      "sourceHost": "nami-catalogs.onrender.com",
-      "logoUrl": "https://nami-catalogs.onrender.com/logo.jpg",
-      "description": "Anime catalogs from AniList, MyAnimeList & Kitsu with automatic IMDb & Kitsu ID mapping (EN, IMDb>Kitsu).",
-      "manifestUrl": "https://nami-catalogs.onrender.com/manifest.json",
+      "id": "gayplus.addon",
+      "name": "Gay+",
+      "version": "1.15.0",
+      "author": "contact@gayplus.app",
+      "sourceHost": "gayplus.app",
+      "logoUrl": "https://gayplus.app/logo-256.png",
+      "description": "Gay porn for Stremio: a free, gay-only adult (18+, NSFW, XXX) catalog of porn tube videos from xVideos, xHamster and Gaytube, in rows: New, Popular, Trending today, Top rated, Full length, Twinks, Daddies, Muscle & Hunks",
+      "manifestUrl": "https://gayplus.app/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 331,
+      "latencyMs": 298,
+      "nsfw": true,
+      "debridRequired": false,
+      "categories": [
+        "Gay",
+        "movie"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "com.subsyncar",
+      "name": "SubSyncer",
+      "version": "1.7.99",
+      "author": "subsyncer.wixct.cc",
+      "sourceHost": "subsyncer.wixct.cc",
+      "logoUrl": "https://subsyncer.wixct.cc/logo.png?v=1.7.99",
+      "description": "Ranks, verifies and repairs subtitles so the best match for the release you are playing is first.",
+      "manifestUrl": "https://subsyncer.wixct.cc/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 317,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "com.froststream",
+      "name": "FrostStream",
+      "version": "2.4.0",
+      "author": "froststream.cc",
+      "sourceHost": "froststream.cc",
+      "logoUrl": "https://i.imgur.com/yuG0ZIU.jpeg",
+      "description": "Filmes, s\u00e9ries e canais ao vivo com reprodu\u00e7\u00e3o rapida, multiplas fontes para assistir, e sobretudo sem travamentos e com \u00f3tima qualidade. Aproveite sem interrup\u00e7\u00f5es.",
+      "manifestUrl": "https://froststream.cc/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 326,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
         "series",
-        "anime"
+        "tv"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1253,6 +1156,46 @@
       "debridRequired": false,
       "categories": [
         "tv"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.streambetter",
+      "name": "Streambetter",
+      "version": "1.0.0",
+      "author": "streambetter.me",
+      "sourceHost": "streambetter.me",
+      "logoUrl": "https://streambetter.me/favicon.png",
+      "description": "Filmes e s\u00e9ries do cat\u00e1logo Streambetter. Tocam direto, sem an\u00fancio e sem intermedi\u00e1rio.",
+      "manifestUrl": "https://streambetter.me/api/addon/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 344,
+      "nsfw": true,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "cc.wixct.turkar",
+      "name": "Tarboosh",
+      "version": "2.84.8",
+      "author": "tarboosh.wixct.cc",
+      "sourceHost": "tarboosh.wixct.cc",
+      "logoUrl": "https://tarboosh.wixct.cc/logo.png?v=4",
+      "description": "\u0637\u0631\u0628\u0648\u0634: \u0645\u0633\u0644\u0633\u0644\u0627\u062a \u0648\u0623\u0641\u0644\u0627\u0645 \u062a\u0631\u0643\u064a\u0629 \u0648\u0639\u0631\u0628\u064a\u0629 \u0648\u0623\u062c\u0646\u0628\u064a\u0629 \u0648\u0623\u0646\u0645\u064a \u0648\u0643\u0631\u062a\u0648\u0646\u060c \u0645\u062a\u0631\u062c\u0645\u0629 \u0648\u0645\u062f\u0628\u0644\u062c\u0629\u060c \u0631\u0648\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 \u0645\u0648\u0627\u0642\u0639 \u0639\u0631\u0628\u064a\u0629.",
+      "manifestUrl": "https://tarboosh.wixct.cc/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 359,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1278,46 +1221,6 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.plaviohd",
-      "name": "PlavioHD",
-      "version": "1.9.325",
-      "author": "hd.plavio.site",
-      "sourceHost": "hd.plavio.site",
-      "logoUrl": "https://hd.plavio.site/logo.svg",
-      "description": "\ud83c\udfac Free movies & TV shows up to 4K \u2014 many sources in one clean, fast list, with quality, size and language on every stream \u26a1\n\ud83d\udcfa For Live TV: PlavioLive \u2014 https://addon.plavio.site/configure",
-      "manifestUrl": "https://hd.plavio.site/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 400,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "org.bingebang.stremio",
-      "name": "BingeBang Addon | Filmes e S\u00e9ries",
-      "version": "1.0.2",
-      "author": "5d16a438ecda-bingebang-addon.baby-beamup.club",
-      "sourceHost": "5d16a438ecda-bingebang-addon.baby-beamup.club",
-      "logoUrl": "https://bingebang.cc/img/logo.svg",
-      "description": "Projeto independente. Sem qualquer afilia\u00e7\u00e3o \u00e0 BingeBang. Filmes e s\u00e9ries atrav\u00e9s do player web BingeBangAPI.",
-      "manifestUrl": "https://5d16a438ecda-bingebang-addon.baby-beamup.club/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 465,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
       "id": "app.lalea.subtitles",
       "name": "lalea.app - dual subtitles",
       "version": "2.0.0",
@@ -1328,7 +1231,7 @@
       "manifestUrl": "https://lalea.app/stremio/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 491,
+      "latencyMs": 477,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1359,26 +1262,6 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "tv.recommendr",
-      "name": "Recommendr",
-      "version": "1.1.0",
-      "author": "recommendr.lizaine.com",
-      "sourceHost": "recommendr.lizaine.com",
-      "logoUrl": "https://cdn.lizaine.com/brand/recommendr-mark-512.png",
-      "description": "Personalized movie and series rows from your Recommendr profile. Requires a Recommendr account and a configured profile.",
-      "manifestUrl": "https://recommendr.lizaine.com/recommendr-integration/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 501,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
       "id": "setup.topstreaming.flixpatrol",
       "name": "TOP Streaming",
       "version": "5.0.0",
@@ -1394,27 +1277,6 @@
       "debridRequired": false,
       "categories": [
         "movie"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.stremio.HdHub",
-      "name": "HdHub",
-      "version": "1.0.7",
-      "author": "hdhub.thevolecitor.qzz.io",
-      "sourceHost": "hdhub.thevolecitor.qzz.io",
-      "logoUrl": "https://hdhub.thevolecitor.qzz.io/logo.png",
-      "description": "Watch movies and series from HdHub.",
-      "manifestUrl": "https://hdhub.thevolecitor.qzz.io/eyJ0b3Jib3giOiJ1bnNldCIsInF1YWxpdGllcyI6IjIxNjBwLDEwODBwLDcyMHAiLCJzb3J0IjoiZGVzYyJ9/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 512,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "HdHub"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1441,78 +1303,78 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.traktio",
-      "name": "Traktio",
-      "version": "0.2.0",
-      "author": "traktio.ofsoski.com",
-      "sourceHost": "traktio.ofsoski.com",
-      "logoUrl": "https://traktio.ofsoski.com/logo.png",
-      "description": "Trakt lists on your Stremio home screen. Unofficial: not endorsed or certified by Trakt.",
-      "manifestUrl": "https://traktio.ofsoski.com/manifest.json",
+      "id": "community.plaviohd",
+      "name": "PlavioHD",
+      "version": "1.9.325",
+      "author": "hd.plavio.site",
+      "sourceHost": "hd.plavio.site",
+      "logoUrl": "https://hd.plavio.site/logo.svg",
+      "description": "\ud83c\udfac Free movies & TV shows up to 4K \u2014 many sources in one clean, fast list, with quality, size and language on every stream \u26a1\n\ud83d\udcfa For Live TV: PlavioLive \u2014 https://addon.plavio.site/configure",
+      "manifestUrl": "https://hd.plavio.site/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 542,
+      "latencyMs": 540,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "tv.recommendr",
+      "name": "Recommendr",
+      "version": "1.1.0",
+      "author": "recommendr.lizaine.com",
+      "sourceHost": "recommendr.lizaine.com",
+      "logoUrl": "https://cdn.lizaine.com/brand/recommendr-mark-512.png",
+      "description": "Personalized movie and series rows from your Recommendr profile. Requires a Recommendr account and a configured profile.",
+      "manifestUrl": "https://recommendr.lizaine.com/recommendr-integration/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 572,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "click.budstream.stremio",
+      "name": "BudStream",
+      "version": "2.0.0",
+      "author": "app.budstream.click",
+      "sourceHost": "app.budstream.click",
+      "logoUrl": "https://app.budstream.click/app/stremio/assets/budstream-icon.png?v=3",
+      "description": "Les univers BudStream dans Stremio : plateformes, \u00e0 la une, TV en direct avec guide, YouTube. Compte BudStream requis \u2014 essai gratuit de 24 h d\u00e9bloqu\u00e9 avec Discord. Cliquez sur \u00ab Configurer \u00bb pour vous connecter et insta",
+      "manifestUrl": "https://app.budstream.click/api/v1/web/stremio/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 596,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
         "series",
-        "Trakt"
+        "tv"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "com.bxstreams",
-      "name": "BXStream",
-      "version": "2.0.4",
-      "author": "bxstream.fun",
-      "sourceHost": "bxstream.fun",
-      "logoUrl": "https://bxstream.fun/assets/bx-logo.jpg",
-      "description": "Addon brasileiro de filmes, s\u00e9ries, animes, novelas e doramas em Portugu\u00eas do Brasil. Para usar o BXStream, crie sua conta em: bxstream.fun",
-      "manifestUrl": "https://bxstream.fun/manifest.json",
+      "id": "com.soluserv.streaming-catalog-plus",
+      "name": "Streaming Catalogs Plus",
+      "version": "5.2.0",
+      "author": "scplus.duckdns.org",
+      "sourceHost": "scplus.duckdns.org",
+      "logoUrl": "https://scplus.duckdns.org/assets/scplus-stremio-neon-nova-5111.png",
+      "description": "Streaming Catalog Plus organizes general movies and series by platform (Netflix, Disney+, Prime Video, HBO Max, SkyShowtime and Crunchyroll), excluding kids content and adding initial-letter subcategories, region, langua",
+      "manifestUrl": "https://scplus.duckdns.org/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 544,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "com.streamkeel",
-      "name": "StreamKeel",
-      "version": "1.1.0",
-      "author": "support@streamkeel.com",
-      "sourceHost": "api.streamkeel.com",
-      "logoUrl": "https://streamkeel.com/logo.png",
-      "description": "Private hosted bundle of four open-source Stremio addons (AIOStreams, Comet, StremThru Store, and AIOMetadata) behind one dashboard. Bring your own debrid and metadata keys. 7-day free trial, then $9/year with no auto-re",
-      "manifestUrl": "https://api.streamkeel.com/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 577,
-      "nsfw": false,
-      "debridRequired": true,
-      "categories": [
-        "movie",
-        "series"
-      ],
-      "credit": "stremio-addons.net"
-    },
-    {
-      "id": "gr.ertflix.unofficial",
-      "name": "ERTFLIX (unofficial)",
-      "version": "1.0.0",
-      "author": "stremio-ertflix.runasp.net",
-      "sourceHost": "stremio-ertflix.runasp.net",
-      "logoUrl": "https://www.ertflix.gr/assets/images/logo.png",
-      "description": "\u03a4\u03b1\u03b9\u03bd\u03af\u03b5\u03c2, \u03c3\u03b5\u03b9\u03c1\u03ad\u03c2, \u03bd\u03c4\u03bf\u03ba\u03b9\u03bc\u03b1\u03bd\u03c4\u03ad\u03c1 \u03ba\u03b1\u03b9 \u03c0\u03b1\u03b9\u03b4\u03b9\u03ba\u03ac \u03b1\u03c0\u03cc \u03c4\u03bf ERTFLIX. Unofficial add-on; streams come directly from ERTFLIX and most require a Greek IP address.",
-      "manifestUrl": "https://stremio-ertflix.runasp.net/manifest.json",
-      "sourceType": "STREMIO_ADDON",
-      "trustTier": "VERIFIED",
-      "latencyMs": 583,
+      "latencyMs": 600,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1532,7 +1394,7 @@
       "manifestUrl": "https://sports.highfly.to/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 594,
+      "latencyMs": 615,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1541,42 +1403,43 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "com.soluserv.streaming-catalog-plus",
-      "name": "Streaming Catalogs Plus",
-      "version": "5.2.0",
-      "author": "scplus.duckdns.org",
-      "sourceHost": "scplus.duckdns.org",
-      "logoUrl": "https://scplus.duckdns.org/assets/scplus-stremio-neon-nova-5111.png",
-      "description": "Streaming Catalog Plus organizes general movies and series by platform (Netflix, Disney+, Prime Video, HBO Max, SkyShowtime and Crunchyroll), excluding kids content and adding initial-letter subcategories, region, langua",
-      "manifestUrl": "https://scplus.duckdns.org/manifest.json",
+      "id": "community.traktio",
+      "name": "Traktio",
+      "version": "0.2.0",
+      "author": "traktio.ofsoski.com",
+      "sourceHost": "traktio.ofsoski.com",
+      "logoUrl": "https://traktio.ofsoski.com/logo.png",
+      "description": "Trakt lists on your Stremio home screen. Unofficial: not endorsed or certified by Trakt.",
+      "manifestUrl": "https://traktio.ofsoski.com/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 595,
+      "latencyMs": 642,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
-        "series"
+        "series",
+        "Trakt"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "lol.jns.nuvia",
-      "name": "Nuvia",
-      "version": "1.0.1",
-      "author": "nuvia.jns.lol",
-      "sourceHost": "nuvia.jns.lol",
-      "logoUrl": "https://nuvia.jns.lol/nuvia-icon-black.svg",
-      "description": "TV en vivo, gu\u00eda de programaci\u00f3n y novedades de Nuvia.",
-      "manifestUrl": "https://nuvia.jns.lol/stremio/manifest.json",
+      "id": "com.streamkeel",
+      "name": "StreamKeel",
+      "version": "1.1.0",
+      "author": "support@streamkeel.com",
+      "sourceHost": "api.streamkeel.com",
+      "logoUrl": "https://streamkeel.com/logo.png",
+      "description": "Private hosted bundle of four open-source Stremio addons (AIOStreams, Comet, StremThru Store, and AIOMetadata) behind one dashboard. Bring your own debrid and metadata keys. 7-day free trial, then $9/year with no auto-re",
+      "manifestUrl": "https://api.streamkeel.com/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 651,
+      "latencyMs": 653,
       "nsfw": false,
-      "debridRequired": false,
+      "debridRequired": true,
       "categories": [
-        "tv",
-        "other"
+        "movie",
+        "series"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1601,23 +1464,86 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "com.froststream",
-      "name": "FrostStream",
-      "version": "2.4.0",
-      "author": "froststream.cc",
-      "sourceHost": "froststream.cc",
-      "logoUrl": "https://i.imgur.com/yuG0ZIU.jpeg",
-      "description": "Filmes, s\u00e9ries e canais ao vivo com reprodu\u00e7\u00e3o rapida, multiplas fontes para assistir, e sobretudo sem travamentos e com \u00f3tima qualidade. Aproveite sem interrup\u00e7\u00f5es.",
-      "manifestUrl": "https://froststream.cc/manifest.json",
+      "id": "community.nexotv",
+      "name": "NexoTV",
+      "version": "3.4.0",
+      "author": "263f84288ddb-nexotv.baby-beamup.club",
+      "sourceHost": "263f84288ddb-nexotv.baby-beamup.club",
+      "logoUrl": "https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg",
+      "description": "Stream your IPTV channels in Stremio",
+      "manifestUrl": "https://263f84288ddb-nexotv.baby-beamup.club/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 688,
+      "latencyMs": 668,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "tv"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "com.bxstreams",
+      "name": "BXStream",
+      "version": "2.0.4",
+      "author": "bxstream.fun",
+      "sourceHost": "bxstream.fun",
+      "logoUrl": "https://bxstream.fun/assets/bx-logo.jpg",
+      "description": "Addon brasileiro de filmes, s\u00e9ries, animes, novelas e doramas em Portugu\u00eas do Brasil. Para usar o BXStream, crie sua conta em: bxstream.fun",
+      "manifestUrl": "https://bxstream.fun/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 671,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "gr.ertflix.unofficial",
+      "name": "ERTFLIX (unofficial)",
+      "version": "1.0.0",
+      "author": "stremio-ertflix.runasp.net",
+      "sourceHost": "stremio-ertflix.runasp.net",
+      "logoUrl": "https://www.ertflix.gr/assets/images/logo.png",
+      "description": "\u03a4\u03b1\u03b9\u03bd\u03af\u03b5\u03c2, \u03c3\u03b5\u03b9\u03c1\u03ad\u03c2, \u03bd\u03c4\u03bf\u03ba\u03b9\u03bc\u03b1\u03bd\u03c4\u03ad\u03c1 \u03ba\u03b1\u03b9 \u03c0\u03b1\u03b9\u03b4\u03b9\u03ba\u03ac \u03b1\u03c0\u03cc \u03c4\u03bf ERTFLIX. Unofficial add-on; streams come directly from ERTFLIX and most require a Greek IP address.",
+      "manifestUrl": "https://stremio-ertflix.runasp.net/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 717,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "org.pencarimovie.addon.server",
+      "name": "PencariMovie",
+      "version": "3.2.0",
+      "author": "stream1.pencarimovie.com",
+      "sourceHost": "stream1.pencarimovie.com",
+      "logoUrl": "https://stream1.pencarimovie.com/logo.png",
+      "description": "Stream movies and series from Telegram on your server. Address: https://stream1.pencarimovie.com",
+      "manifestUrl": "https://stream1.pencarimovie.com/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 745,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
         "series",
-        "tv"
+        "other",
+        "anime",
+        "collection",
+        "anime.series",
+        "anime.movie"
       ],
       "credit": "stremio-addons.net"
     },
@@ -1642,105 +1568,158 @@
       "credit": "stremio-addons.net"
     },
     {
-      "id": "org.pencarimovie.addon.server",
-      "name": "PencariMovie",
-      "version": "3.2.0",
-      "author": "stream1.pencarimovie.com",
-      "sourceHost": "stream1.pencarimovie.com",
-      "logoUrl": "https://stream1.pencarimovie.com/logo.png",
-      "description": "Stream movies and series from Telegram on your server. Address: https://stream1.pencarimovie.com",
-      "manifestUrl": "https://stream1.pencarimovie.com/manifest.json",
+      "id": "com.aiostreams.viren070",
+      "name": "AIOStreams | ElfHosted",
+      "version": "2.39.2",
+      "author": "aiostreams.elfhosted.com",
+      "sourceHost": "aiostreams.elfhosted.com",
+      "logoUrl": "https://raw.githubusercontent.com/Viren070/AIOStreams/refs/heads/main/packages/frontend/public/logo.png",
+      "description": "AIOStreams brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.",
+      "manifestUrl": "https://aiostreams.elfhosted.com/stremio/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 1723,
+      "latencyMs": 770,
       "nsfw": false,
-      "debridRequired": false,
+      "debridRequired": true,
       "categories": [
         "movie",
-        "series",
-        "other",
-        "anime",
-        "collection",
-        "anime.series",
-        "anime.movie"
+        "series"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "community.meteor",
-      "name": "Meteor",
-      "version": "1.0.0",
-      "author": "meteorfortheweebs.midnightignite.me",
-      "sourceHost": "meteorfortheweebs.midnightignite.me",
-      "logoUrl": "https://meteorfortheweebs.midnightignite.me/logo.png?v=d9038f75b2f216b7",
-      "description": "Conservative, franchise-aware torrent matching.",
-      "manifestUrl": "https://meteorfortheweebs.midnightignite.me/stremio/manifest.json",
+      "id": "pt.lsoares.parlamento",
+      "name": "ARTV :: canal parlamento",
+      "version": "0.3.1",
+      "author": "tvs-de-portugal.fly.dev",
+      "sourceHost": "tvs-de-portugal.fly.dev",
+      "logoUrl": "https://tvs-de-portugal.fly.dev/parlamento/favicon.png?v=0.3.1",
+      "description": "\ud83c\udfdb\ufe0f\ud83c\uddf5\ud83c\uddf9\ud83d\udcfa O canal em direto, as sess\u00f5es plen\u00e1rias, as comiss\u00f5es e as reportagens da Assembleia da Rep\u00fablica. Addon n\u00e3o oficial.",
+      "manifestUrl": "https://tvs-de-portugal.fly.dev/parlamento/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 1758,
+      "latencyMs": 811,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
-        "movie",
-        "series",
-        "anime"
+        "movie"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "click.budstream.stremio",
-      "name": "BudStream",
-      "version": "2.0.0",
-      "author": "app.budstream.click",
-      "sourceHost": "app.budstream.click",
-      "logoUrl": "https://app.budstream.click/app/stremio/assets/budstream-icon.png?v=3",
-      "description": "Les univers BudStream dans Stremio : plateformes, \u00e0 la une, TV en direct avec guide, YouTube. Compte BudStream requis \u2014 essai gratuit de 24 h d\u00e9bloqu\u00e9 avec Discord. Cliquez sur \u00ab Configurer \u00bb pour vous connecter et insta",
-      "manifestUrl": "https://app.budstream.click/api/v1/web/stremio/manifest.json",
+      "id": "lol.jns.nuvia",
+      "name": "Nuvia",
+      "version": "1.0.1",
+      "author": "nuvia.jns.lol",
+      "sourceHost": "nuvia.jns.lol",
+      "logoUrl": "https://nuvia.jns.lol/nuvia-icon-black.svg",
+      "description": "TV en vivo, gu\u00eda de programaci\u00f3n y novedades de Nuvia.",
+      "manifestUrl": "https://nuvia.jns.lol/stremio/manifest.json",
       "sourceType": "STREMIO_ADDON",
       "trustTier": "VERIFIED",
-      "latencyMs": 2517,
+      "latencyMs": 841,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "tv",
+        "other"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "stremio.addons.mediafusion|elfhosted",
+      "name": "MediaFusion | ElfHosted",
+      "version": "6.3.0",
+      "author": "abuse@elfhosted.com",
+      "sourceHost": "mediafusion.elfhosted.com",
+      "logoUrl": "https://raw.githubusercontent.com/mhdzumair/MediaFusion/main/resources/images/mediafusion_logo.png",
+      "description": "MediaFusion \u2014 universal torrent & debrid streaming addon for Stremio",
+      "manifestUrl": "https://mediafusion.elfhosted.com/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 879,
+      "nsfw": false,
+      "debridRequired": true,
+      "categories": [
+        "movie",
+        "series",
+        "tv",
+        "events"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "community.f1live",
+      "name": "F1 Live",
+      "version": "0.12.0",
+      "author": "f290f50675d2-f1live.baby-beamup.club",
+      "sourceHost": "f290f50675d2-f1live.baby-beamup.club",
+      "logoUrl": "https://f290f50675d2-f1live.baby-beamup.club/logo.png",
+      "description": "Ready to enter the cockpit?",
+      "manifestUrl": "https://f290f50675d2-f1live.baby-beamup.club/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 1005,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
-        "series",
         "tv"
       ],
       "credit": "stremio-addons.net"
     },
     {
-      "id": "nuvio.gh.phuanh004.direct-streams-providers",
-      "name": "direct-streams-providers",
-      "version": "main",
-      "author": "phuanh004",
-      "sourceHost": "github.com/phuanh004/direct-streams-providers",
-      "logoUrl": "",
-      "description": "Direct MP4/HLS stream providers (7Movies, Movy, FlyStream) for Nuvio, WuPlay and Stremio: client-side QuickJS scrapers plus a Stremio addon server for Cloudflare Workers, Vercel or a self-hosted Pi.",
-      "manifestUrl": "https://raw.githubusercontent.com/phuanh004/direct-streams-providers/main/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 102,
+      "id": "org.bingebang.stremio",
+      "name": "BingeBang Addon | Filmes e S\u00e9ries",
+      "version": "1.0.2",
+      "author": "5d16a438ecda-bingebang-addon.baby-beamup.club",
+      "sourceHost": "5d16a438ecda-bingebang-addon.baby-beamup.club",
+      "logoUrl": "https://bingebang.cc/img/logo.svg",
+      "description": "Projeto independente. Sem qualquer afilia\u00e7\u00e3o \u00e0 BingeBang. Filmes e s\u00e9ries atrav\u00e9s do player web BingeBangAPI.",
+      "manifestUrl": "https://5d16a438ecda-bingebang-addon.baby-beamup.club/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 1049,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
         "movie",
-        "series",
-        "anime"
+        "series"
       ],
-      "credit": "github.com/phuanh004/direct-streams-providers"
+      "credit": "stremio-addons.net"
     },
     {
-      "id": "nuvio.gh.esp4ce.stremio-letterboxd-addon",
-      "name": "stremio-letterboxd-addon",
+      "id": "app.magnetar.stremio",
+      "name": "Magnetar",
+      "version": "0.0.4",
+      "author": "7e2a912be9c9-magnetar.baby-beamup.club",
+      "sourceHost": "7e2a912be9c9-magnetar.baby-beamup.club",
+      "logoUrl": "https://7e2a912be9c9-magnetar.baby-beamup.club/images/magnetar-icon.png",
+      "description": "Cat\u00e1logos de Cinemeta y Nuvio, FanPelis HLS, torrents en varios idiomas y MP4 de Internet Archive.",
+      "manifestUrl": "https://7e2a912be9c9-magnetar.baby-beamup.club/manifest.json",
+      "sourceType": "STREMIO_ADDON",
+      "trustTier": "VERIFIED",
+      "latencyMs": 1061,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series"
+      ],
+      "credit": "stremio-addons.net"
+    },
+    {
+      "id": "nuvio.gh.techmind09.nuvio-hungrysturdy",
+      "name": "nuvio-hungrysturdy",
       "version": "main",
-      "author": "esp4ce",
-      "sourceHost": "github.com/esp4ce/stremio-letterboxd-addon",
+      "author": "techmind09",
+      "sourceHost": "github.com/techmind09/nuvio-hungrysturdy",
       "logoUrl": "",
-      "description": "Stremio and Nuvio addon that syncs your Letterboxd watchlist, diary, friends and more",
-      "manifestUrl": "https://raw.githubusercontent.com/esp4ce/stremio-letterboxd-addon/main/manifest.json",
+      "description": "Nuvio JS provider repository by techmind09",
+      "manifestUrl": "https://raw.githubusercontent.com/techmind09/nuvio-hungrysturdy/main/manifest.json",
       "sourceType": "NUVIO_JS_REPO",
       "trustTier": "FRESH_WEB",
-      "latencyMs": 104,
+      "latencyMs": 83,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1748,7 +1727,7 @@
         "series",
         "anime"
       ],
-      "credit": "github.com/esp4ce/stremio-letterboxd-addon"
+      "credit": "github.com/techmind09/nuvio-hungrysturdy"
     },
     {
       "id": "nuvio.gh.safaasalam.arabic-nuvio",
@@ -1761,7 +1740,7 @@
       "manifestUrl": "https://raw.githubusercontent.com/SafaaSalam/Arabic-Nuvio/main/manifest.json",
       "sourceType": "NUVIO_JS_REPO",
       "trustTier": "FRESH_WEB",
-      "latencyMs": 115,
+      "latencyMs": 99,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1772,17 +1751,17 @@
       "credit": "github.com/SafaaSalam/Arabic-Nuvio"
     },
     {
-      "id": "nuvio.gh.niakw.niakvio",
-      "name": "NiakVIO",
+      "id": "nuvio.gh.streamcraftlabs.indosub-nuvio-plugin",
+      "name": "indosub-nuvio-plugin",
       "version": "main",
-      "author": "niakw",
-      "sourceHost": "github.com/niakw/NiakVIO",
+      "author": "streamcraftlabs",
+      "sourceHost": "github.com/streamcraftlabs/indosub-nuvio-plugin",
       "logoUrl": "",
-      "description": "Community engine for Nuvio providers: aggregation, compatibility tests, repair, native Labs & learning. No media hosted/distributed; named works are test fixtures. | Moteur communautaire Nuvio : agr\u00e9gation, tests, r\u00e9para",
-      "manifestUrl": "https://raw.githubusercontent.com/niakw/NiakVIO/main/manifest.json",
+      "description": "Koleksi 13 provider Subtitle Indonesia untuk Nuvio & Stremio (Film, Series & Anime Sub Indo: IDLIX, LK21, BlurayUFR, Kuramanime, Otakudesu).",
+      "manifestUrl": "https://raw.githubusercontent.com/streamcraftlabs/indosub-nuvio-plugin/main/manifest.json",
       "sourceType": "NUVIO_JS_REPO",
       "trustTier": "FRESH_WEB",
-      "latencyMs": 116,
+      "latencyMs": 103,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1790,133 +1769,7 @@
         "series",
         "anime"
       ],
-      "credit": "github.com/niakw/NiakVIO"
-    },
-    {
-      "id": "nuvio.gh.stanpx.rt-addon",
-      "name": "rt-addon",
-      "version": "main",
-      "author": "stanpx",
-      "sourceHost": "github.com/stanpx/rt-addon",
-      "logoUrl": "",
-      "description": "Nuvio JS provider repository by stanpx",
-      "manifestUrl": "https://raw.githubusercontent.com/stanpx/rt-addon/main/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 121,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "anime"
-      ],
-      "credit": "github.com/stanpx/rt-addon"
-    },
-    {
-      "id": "nuvio.gh.arabibz.nuvio-providers",
-      "name": "nuvio-providers",
-      "version": "master",
-      "author": "ArabibZ",
-      "sourceHost": "github.com/ArabibZ/nuvio-providers",
-      "logoUrl": "",
-      "description": "Native Nuvio provider collection. MovieBox public beta; more providers to follow.",
-      "manifestUrl": "https://raw.githubusercontent.com/ArabibZ/nuvio-providers/master/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 125,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "anime"
-      ],
-      "credit": "github.com/ArabibZ/nuvio-providers"
-    },
-    {
-      "id": "nuvio.gh.ntvampire.ruvk-nuvio-plugin",
-      "name": "ruvk-nuvio-plugin",
-      "version": "main",
-      "author": "ntvampire",
-      "sourceHost": "github.com/ntvampire/ruvk-nuvio-plugin",
-      "logoUrl": "",
-      "description": "Nuvio JS plugin for Russian movie and TV streams from Rutube and VK Video",
-      "manifestUrl": "https://raw.githubusercontent.com/ntvampire/ruvk-nuvio-plugin/main/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 148,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "anime"
-      ],
-      "credit": "github.com/ntvampire/ruvk-nuvio-plugin"
-    },
-    {
-      "id": "nuvio.gh.techmind09.hungrysturdy",
-      "name": "hungrysturdy",
-      "version": "main",
-      "author": "techmind09",
-      "sourceHost": "github.com/techmind09/hungrysturdy",
-      "logoUrl": "",
-      "description": "Nuvio JS provider repository by techmind09",
-      "manifestUrl": "https://raw.githubusercontent.com/techmind09/hungrysturdy/main/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 148,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "anime"
-      ],
-      "credit": "github.com/techmind09/hungrysturdy"
-    },
-    {
-      "id": "nuvio.gh.burhanb3.nuvio-tr-hd",
-      "name": "nuvio-tr-hd",
-      "version": "codex/publish-nuvio-tr-hd",
-      "author": "burhanb3",
-      "sourceHost": "github.com/burhanb3/nuvio-tr-hd",
-      "logoUrl": "",
-      "description": "Nuvio i\u00e7in film, dizi ve anime kaynaklar\u0131. Online yay\u0131n, MP4/MKV indirme ve T\u00fcrk\u00e7e/\u0130ngilizce altyaz\u0131 e\u015fle\u015ftirme.",
-      "manifestUrl": "https://raw.githubusercontent.com/burhanb3/nuvio-tr-hd/codex/publish-nuvio-tr-hd/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 154,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "anime"
-      ],
-      "credit": "github.com/burhanb3/nuvio-tr-hd"
-    },
-    {
-      "id": "nuvio.gh.anjvsmara.nuvio-anilist-catalog",
-      "name": "Nuvio-AniList-Catalog",
-      "version": "main",
-      "author": "anjvsmara",
-      "sourceHost": "github.com/anjvsmara/Nuvio-AniList-Catalog",
-      "logoUrl": "",
-      "description": "Katalog anime dari AniList untuk Nuvio, dibuat dengan script dan diperbarui otomatis lewat GitHub Actions.",
-      "manifestUrl": "https://raw.githubusercontent.com/anjvsmara/Nuvio-AniList-Catalog/main/manifest.json",
-      "sourceType": "NUVIO_JS_REPO",
-      "trustTier": "FRESH_WEB",
-      "latencyMs": 157,
-      "nsfw": false,
-      "debridRequired": false,
-      "categories": [
-        "movie",
-        "series",
-        "anime"
-      ],
-      "credit": "github.com/anjvsmara/Nuvio-AniList-Catalog"
+      "credit": "github.com/streamcraftlabs/indosub-nuvio-plugin"
     },
     {
       "id": "nuvio.gh.manitux-app.nuvio-plugins",
@@ -1929,7 +1782,7 @@
       "manifestUrl": "https://raw.githubusercontent.com/manitux-app/nuvio-plugins/main/manifest.json",
       "sourceType": "NUVIO_JS_REPO",
       "trustTier": "FRESH_WEB",
-      "latencyMs": 169,
+      "latencyMs": 107,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
@@ -1938,6 +1791,195 @@
         "anime"
       ],
       "credit": "github.com/manitux-app/nuvio-plugins"
+    },
+    {
+      "id": "nuvio.gh.malikisegaf.nuvio-plugin",
+      "name": "nuvio-plugin",
+      "version": "main",
+      "author": "malikisegaf",
+      "sourceHost": "github.com/malikisegaf/nuvio-plugin",
+      "logoUrl": "",
+      "description": "Zero-server TMDB & IMDb Nuvio plugin repository \u2014 Global 4K Movies, TV Series & Anime with strict original voice and built-in multi-language subtitles.",
+      "manifestUrl": "https://raw.githubusercontent.com/malikisegaf/nuvio-plugin/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 116,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/malikisegaf/nuvio-plugin"
+    },
+    {
+      "id": "nuvio.gh.streamcraftlabs.nuvio-plugin",
+      "name": "nuvio-plugin",
+      "version": "main",
+      "author": "streamcraftlabs",
+      "sourceHost": "github.com/streamcraftlabs/nuvio-plugin",
+      "logoUrl": "",
+      "description": "Zero-server TMDB & IMDb streaming plugin repository for Nuvio (Movies, TV Series & Anime up to 4K with built-in subtitles).",
+      "manifestUrl": "https://raw.githubusercontent.com/streamcraftlabs/nuvio-plugin/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 119,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/streamcraftlabs/nuvio-plugin"
+    },
+    {
+      "id": "nuvio.gh.malikisegaf.indosub-nuvio-plugin",
+      "name": "indosub-nuvio-plugin",
+      "version": "main",
+      "author": "malikisegaf",
+      "sourceHost": "github.com/malikisegaf/indosub-nuvio-plugin",
+      "logoUrl": "",
+      "description": "Koleksi 13 provider Nuvio & Stremio Subtitle Indonesia (Sub Indo) \u2014 Film, Series, Drakor, Drachin, dan Anime tanpa perlu server untuk Mobile, TV & Desktop.",
+      "manifestUrl": "https://raw.githubusercontent.com/malikisegaf/indosub-nuvio-plugin/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 119,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/malikisegaf/indosub-nuvio-plugin"
+    },
+    {
+      "id": "nuvio.gh.arabibz.nuvio-providers",
+      "name": "nuvio-providers",
+      "version": "master",
+      "author": "ArabibZ",
+      "sourceHost": "github.com/ArabibZ/nuvio-providers",
+      "logoUrl": "",
+      "description": "Native Nuvio provider collection. MovieBox public beta; more providers to follow.",
+      "manifestUrl": "https://raw.githubusercontent.com/ArabibZ/nuvio-providers/master/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 129,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/ArabibZ/nuvio-providers"
+    },
+    {
+      "id": "nuvio.gh.stanpx.rt-addon",
+      "name": "rt-addon",
+      "version": "main",
+      "author": "stanpx",
+      "sourceHost": "github.com/stanpx/rt-addon",
+      "logoUrl": "",
+      "description": "Nuvio JS provider repository by stanpx",
+      "manifestUrl": "https://raw.githubusercontent.com/stanpx/rt-addon/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 132,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/stanpx/rt-addon"
+    },
+    {
+      "id": "nuvio.gh.niakw.niakvio",
+      "name": "NiakVIO",
+      "version": "main",
+      "author": "niakw",
+      "sourceHost": "github.com/niakw/NiakVIO",
+      "logoUrl": "",
+      "description": "Community engine for Nuvio providers: aggregation, compatibility tests, repair, native Labs & learning. No media hosted/distributed; named works are test fixtures. | Moteur communautaire Nuvio : agr\u00e9gation, tests, r\u00e9para",
+      "manifestUrl": "https://raw.githubusercontent.com/niakw/NiakVIO/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 136,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/niakw/NiakVIO"
+    },
+    {
+      "id": "nuvio.gh.anjvsmara.nuvio-anilist-catalog",
+      "name": "Nuvio-AniList-Catalog",
+      "version": "main",
+      "author": "anjvsmara",
+      "sourceHost": "github.com/anjvsmara/Nuvio-AniList-Catalog",
+      "logoUrl": "",
+      "description": "Katalog anime dari AniList untuk Nuvio, dibuat dengan script dan diperbarui otomatis lewat GitHub Actions.",
+      "manifestUrl": "https://raw.githubusercontent.com/anjvsmara/Nuvio-AniList-Catalog/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 143,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/anjvsmara/Nuvio-AniList-Catalog"
+    },
+    {
+      "id": "nuvio.gh.esp4ce.stremio-letterboxd-addon",
+      "name": "stremio-letterboxd-addon",
+      "version": "main",
+      "author": "esp4ce",
+      "sourceHost": "github.com/esp4ce/stremio-letterboxd-addon",
+      "logoUrl": "",
+      "description": "Stremio and Nuvio addon that syncs your Letterboxd watchlist, diary, friends and more",
+      "manifestUrl": "https://raw.githubusercontent.com/esp4ce/stremio-letterboxd-addon/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 146,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/esp4ce/stremio-letterboxd-addon"
+    },
+    {
+      "id": "nuvio.gh.phuanh004.direct-streams-providers",
+      "name": "direct-streams-providers",
+      "version": "main",
+      "author": "phuanh004",
+      "sourceHost": "github.com/phuanh004/direct-streams-providers",
+      "logoUrl": "",
+      "description": "Direct MP4/HLS stream providers (7Movies, Movy, FlyStream) for Nuvio, WuPlay and Stremio: client-side QuickJS scrapers plus a Stremio addon server for Cloudflare Workers, Vercel or a self-hosted Pi.",
+      "manifestUrl": "https://raw.githubusercontent.com/phuanh004/direct-streams-providers/main/manifest.json",
+      "sourceType": "NUVIO_JS_REPO",
+      "trustTier": "FRESH_WEB",
+      "latencyMs": 196,
+      "nsfw": false,
+      "debridRequired": false,
+      "categories": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "credit": "github.com/phuanh004/direct-streams-providers"
     },
     {
       "id": "nuvio.gh.ptmy53.nuvio-ptmy53",
@@ -1950,7 +1992,7 @@
       "manifestUrl": "https://raw.githubusercontent.com/ptmy53/nuvio-ptmy53/main/manifest.json",
       "sourceType": "NUVIO_JS_REPO",
       "trustTier": "FRESH_WEB",
-      "latencyMs": 172,
+      "latencyMs": 219,
       "nsfw": false,
       "debridRequired": false,
       "categories": [
