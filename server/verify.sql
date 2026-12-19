@@ -1,0 +1,104 @@
+-- Integration test for an operator, run as postgres on a test project. No email is sent.
+-- Every identity and change is temporary. Always execute the entire file, including ROLLBACK.
+begin;
+do $test$
+declare
+ a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); sa uuid:=gen_random_uuid(); sb uuid:=gen_random_uuid();
+ claims jsonb; other jsonb; r jsonb; n integer; cur bigint;
+begin
+ insert into auth.users(id,email,email_confirmed_at,is_anonymous) values(a,a::text||'@example.invalid',now(),false),(b,b::text||'@example.invalid',now(),false);
+ insert into auth.sessions(id,user_id,created_at,updated_at) values(sa,a,now(),now()),(sb,b,now(),now());
+ claims:=jsonb_build_object('sub',a,'role','authenticated','session_id',sa,'amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',extract(epoch from now())::bigint)));
+ other:=claims||jsonb_build_object('sub',b,'session_id',sb);
+ perform set_config('request.jwt.claims',claims::text,true);
+ set local role authenticated;
+ perform public.register_current_device('test','NexVibe','4.0.0','android','test');
+ perform public.sync_push_profiles('[{"profile_index":1,"name":"One","avatar_id":"local-moon"},{"profile_index":2,"name":"Two"}]',6,'test');
+ select count(*) into n from public.sync_pull_profiles();
+ if n<>2 then raise exception 'profiles'; end if;
+ select count(*) into n from public.sync_pull_addons(1);
+ if n<>4 then raise exception 'starter pack'; end if;
+ select * into r from public.set_profile_pin(2,'4826');
+ if r->>'unlocked'<>'true' then raise exception 'set pin'; end if;
+ select * into r from public.verify_profile_pin(2,'1234');
+ if r->>'unlocked'<>'false' then raise exception 'incorrect pin'; end if;
+ select * into r from public.verify_profile_pin(2,'4826');
+ if r->>'unlocked'<>'true' then raise exception 'correct pin'; end if;
+ perform public.sync_push_library_items(1,'[{"content_id":"tt1","content_type":"movie","name":"Movie"}]');
+ cur:=public.sync_get_library_delta_cursor(1);
+ perform public.sync_push_library_items(1,'[{"content_id":"tt1","content_type":"movie","name":"Movie 2"}]');
+ select * into strict r from public.sync_pull_library_delta(1,cur,20);
+ if r->>'name' is distinct from 'Movie 2' then raise exception 'delta'; end if;
+ perform public.sync_push_watch_progress(1,'[{"content_id":"tt1","content_type":"movie","video_id":"tt1","progress_key":"tt1","position":99000,"last_watched":10}]');
+ perform public.sync_push_watch_progress(1,'[{"content_id":"tt1","content_type":"movie","video_id":"tt1","progress_key":"tt1","position":1,"last_watched":5}]');
+ select * into strict r from public.sync_pull_watch_progress(1,10);
+ if r->>'position' is distinct from '99000' then raise exception 'stale write'; end if;
+ perform public.sync_push_watched_items(1,'[{"content_id":"tt2","content_type":"series","season":1,"episode":2}]');
+ select * into strict r from public.sync_pull_watched_items(1,1,10);
+ perform public.sync_delete_watched_items(1,'[{"content_id":"tt2","season":1,"episode":2}]');
+ select * into strict r from public.sync_pull_watched_items_delta(1,0,10);
+ if r->>'content_type' is distinct from 'series' or r->>'episode' is distinct from '2' or r->>'season' is distinct from '1' then raise exception 'episode deletion lost content type'; end if;
+ if r->>'operation' is distinct from 'delete' then raise exception 'watched delete'; end if;
+ cur:=public.sync_get_watched_items_delta_cursor(1);
+ perform public.sync_delete_watched_items(1,'[{"content_id":"tt2","season":1,"episode":2}]');
+ if cur<>public.sync_get_watched_items_delta_cursor(1) then raise exception 'repeated deletion created a spurious update'; end if;
+ perform public.sync_delete_watched_items(1,'[{"content_id":"tt3","season":2,"episode":8}]');
+ select * into strict r from public.sync_pull_watched_items_delta(1,cur,10);
+ if r->>'content_type' is distinct from 'series' then raise exception 'missing episode fallback'; end if;
+ cur:=public.sync_get_watched_items_delta_cursor(1);
+ perform public.sync_delete_watched_items(1,'[{"content_id":"tt4"}]');
+ select * into strict r from public.sync_pull_watched_items_delta(1,cur,10);
+ if r->>'content_type' is distinct from 'movie' then raise exception 'missing movie fallback'; end if;
+ perform public.sync_push_plugins(1,'[{"url":"https://example.invalid/plugin"}]');
+ select * into strict r from public.sync_pull_plugins(1);
+ perform public.sync_push_addons(1,'[{"url":"https://example.invalid/manifest.json"}]');
+ select * into strict r from public.sync_pull_addons(1);
+ perform public.sync_push_collections(1,'[{"name":"Films"}]');
+ select * into strict r from public.sync_pull_collections(1);
+ perform public.sync_push_home_catalog_settings(1,'{"order":[]}','home_catalog_shared');
+ select * into strict r from public.sync_pull_home_catalog_settings(1,'home_catalog_shared');
+ perform public.sync_push_profile_settings_blob(1,'{"features":{"nexvibe_stats":true}}','mobile');
+ select * into strict r from public.sync_pull_profile_settings_blob(1,'mobile');
+ perform public.sync_push_calendar_series(1,'[{"content_id":"show","fetched_at":10,"next_refresh_at":100}]');
+ select * into strict r from public.sync_pull_calendar_series(1);
+ if exists (select from public.sync_pull_library(2,30,0)) then raise exception 'slot isolation'; end if;
+ for n in 1..5 loop
+  select * into strict r from public.verify_profile_pin(2,'0821');
+  if r->>'unlocked' is distinct from 'false' then raise exception 'invalid PIN accepted'; end if;
+ end loop;
+ select * into strict r from public.verify_profile_pin(2,'4826');
+ if r->>'unlocked' is distinct from 'false' or coalesce((r->>'retry_after_seconds')::int,0)<1 then raise exception 'PIN wait missing'; end if;
+ perform public.sync_delete_profile_data(2);
+ perform set_config('request.jwt.claims',other::text,true);
+ if exists (select from public.sync_pull_profiles()) then raise exception 'account isolation'; end if;
+ perform public.sync_push_profiles('[{"profile_index":1,"name":"Other"}]');
+ if exists (select from public.sync_pull_library(1,30,0)) then raise exception 'library isolation'; end if;
+ if exists (select from public.sync_pull_plugins(1)) then raise exception 'plugin isolation'; end if;
+ begin
+  perform 1 from nexvibe.profiles;
+  raise exception 'private schema exposed';
+ exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claims',(claims-'amr')::text,true);
+ begin
+  perform public.nexvibe_delete_my_account();
+  raise exception 'stale deletion';
+ exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claims',claims::text,true);
+ perform public.sync_delete_library_items(1,'[{"content_id":"tt1","content_type":"movie"}]');
+ if exists (select from public.sync_pull_library(1,30,0)) then raise exception 'delete library'; end if;
+ perform public.sync_delete_watch_progress(1,'["tt1"]');
+ perform public.nexvibe_delete_my_account();
+ reset role;
+ if exists(select from auth.users where id=a) or exists(select from nexvibe.items where owner=a) or exists(select from nexvibe.devices where owner=a) then raise exception 'cascade'; end if;
+ if not exists(select from nexvibe.profiles where owner=b) then raise exception 'other account affected'; end if;
+ set local role anon;
+ if public.nexvibe_health()->>'app' is distinct from 'NexVibe' then raise exception 'health'; end if;
+ if exists(select from pg_proc where pronamespace='public'::regnamespace and prosecdef and has_function_privilege('anon',oid,'execute')) then raise exception 'anonymous elevated function'; end if;
+ begin
+  perform public.sync_pull_profiles();
+  raise exception 'guest has private access';
+ exception when insufficient_privilege then null; end;
+ reset role;
+end; $test$;
+select 'PASS' as nexvibe_account_checks;
+rollback;
