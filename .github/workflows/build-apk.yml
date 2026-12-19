@@ -1,0 +1,435 @@
+# Install at .github/workflows/build-apk.yml, outside the source ZIP.
+# Push a source ZIP to main/master for a release. Manual runs default to build only.
+# Signing secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+name: Nexvibe Android - build and release from ZIP
+
+on:
+  push:
+    branches: [main, master, nexvibe-android, nuvio-foundation-migration]
+    tags: ['v*']
+    paths:
+      - '*.[zZ][iI][pP]'
+      - '!*[bB]uilder*.[zZ][iI][pP]'
+      - '!*[wW]orkflow*.[zZ][iI][pP]'
+      - 'app/**'
+      - 'androidApp/**'
+      - 'composeApp/**'
+      - 'native/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - '*.gradle*'
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: 'Root ZIP filename (leave blank for the newest Nexvibe ZIP)'
+        type: string
+        required: false
+      publish:
+        description: 'Publish both APKs to GitHub Releases after building'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Optional new version tag, for example v4.0.0-beta.2'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Unpack, check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the newest project ZIP and select the Android app
+        id: source
+        env:
+          ZIP_INPUT: ${{ inputs.zip_file }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/diagnostics"
+          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/diagnostics/source.log"
+          import os, re, stat, subprocess, tempfile, zipfile
+          from pathlib import Path, PurePosixPath
+
+          def fail(text):
+              raise SystemExit("::error::" + text)
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          def candidate(name):
+              return ("/" not in name and name.lower().endswith(".zip")
+                      and not re.search("builder|workflow", name, re.I)
+                      and not any(ord(c)<32 for c in name))
+
+          def select():
+              tracked = git("ls-files","-z").decode().split("\0")
+              archives = [n for n in tracked if candidate(n)]
+              names = [n for n in archives if n.lower().startswith("nexvibe")] or archives
+              override = os.environ.get("ZIP_INPUT","").strip()
+              if override:
+                  if override not in archives:
+                      fail("Select a tracked source ZIP at the repository root.")
+                  return override
+              before = os.environ.get("BEFORE_SHA","")
+              if (os.environ["GITHUB_REF_TYPE"] == "branch" and re.fullmatch("[a-f0-9]{40}",before)
+                      and before != "0"*40 and subprocess.call(["git","cat-file","-e",before]) == 0):
+                  changed = git("diff","--name-only","--diff-filter=ACMRT","-z",before,"HEAD").decode().split("\0")
+                  if not any(candidate(n) or n.startswith(("app/","androidApp/","composeApp/","native/","gradle/"))
+                             or n in ("gradle.properties","gradlew") or re.fullmatch(r"[^/]+\.gradle(?:\.kts)?",n)
+                             for n in changed):
+                      print("No new source in this push. Skipping an older build.")
+                      return False
+                  added = [n for n in names if n in changed]
+                  if added:
+                      names = added
+                  elif names:
+                      print("No selected ZIP changed. Use Run workflow to rebuild an older archive.")
+                      return False
+              if not names:
+                  return None
+              def rank(n):
+                  timestamp = git("--literal-pathspecs","log","-1","--format=%ct","--",n).strip()
+                  natural = re.sub(r"\d+",lambda m:m[0].zfill(20),n.lower())
+                  return (int(timestamp or 0), n.lower()=="nexvibe-android.zip",natural)
+              return max(names,key=rank)
+
+          archive = select()
+          if archive is False:
+              raise SystemExit(0)
+          base = Path.cwd()
+          if archive:
+              print("Selected source ZIP:",archive)
+              if Path(archive).is_symlink() or not zipfile.is_zipfile(archive):
+                  fail("Invalid ZIP or Git LFS pointer. Upload the actual compressed project.")
+              base = Path(tempfile.mkdtemp(prefix="nexvibe-",dir=os.environ["RUNNER_TEMP"]))
+              with zipfile.ZipFile(archive) as z:
+                  items=z.infolist()
+                  if len(items)>60000 or sum(i.file_size for i in items)>2*1024**3:
+                      fail("Unexpected archive size. Remove generated build folders.")
+                  seen=set()
+                  for i in items:
+                      p=PurePosixPath(i.filename)
+                      if (p.is_absolute() or ".." in p.parts or "\\" in i.filename or ".git" in p.parts
+                              or any(ord(c)<32 for c in i.filename) or stat.S_ISLNK(i.external_attr>>16)
+                              or i.flag_bits & 1 or str(p) in seen):
+                          fail("Unsafe, encrypted or duplicate ZIP entry.")
+                      seen.add(str(p))
+                  z.extractall(base)
+          roots=[]
+          for f in base.rglob("settings.gradle.kts"):
+              rel=f.relative_to(base)
+              if len(rel.parts)>5 or set(rel.parts)&{"legacy-nexvibe",".git","__MACOSX","build",".gradle"}:
+                  continue
+              for module in ("app","androidApp"):
+                  if (f.parent/module/"build.gradle.kts").is_file():
+                      roots.append((len(rel.parts),f.parent,module))
+          if not roots:
+              fail("No Android project found. Upload Nexvibe-Android.zip, not a notebook or workflow.")
+          roots.sort()
+          if len(roots)>1 and roots[0][0]==roots[1][0]:
+              fail("Ambiguous project root. Use a ZIP containing one primary Android project.")
+          _,project,module=roots[0]
+          if any(ord(c)<32 for c in str(project)):
+              fail("Invalid project directory.")
+          for name in ("gradlew","gradle/wrapper/gradle-wrapper.jar","gradle/wrapper/gradle-wrapper.properties"):
+              if not (project/name).is_file():
+                  fail("Missing "+name+" in selected project. Use the complete source ZIP.")
+          (project/"gradlew").chmod(0o755)
+          layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
+          print("Project:",project,"Layout:",layout)
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              print("PROJECT_DIR="+str(project),file=f)
+              print("LAYOUT="+layout,file=f)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("selected=true",file=f)
+          PY
+
+      - uses: actions/setup-java@v6
+        if: steps.source.outputs.selected == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check project and prepare the Android SDK
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          {
+            sdk="${ANDROID_HOME:?Android SDK not found on the runner}"
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            packages=()
+            if [[ ! -f "$sdk/build-tools/36.0.0/apksigner" ]]; then packages+=('build-tools;36.0.0'); fi
+            if [[ "$LAYOUT" == classic ]]; then
+              if [[ ! -f "$sdk/platforms/android-36/android.jar" ]]; then packages+=('platforms;android-36'); fi
+            else
+              if [[ ! -f "$sdk/platforms/android-37.1/android.jar" ]]; then packages+=('platforms;android-37.1'); fi
+              if [[ "$LAYOUT" == full && ! -f "$sdk/platforms/android-37/android.jar" && ! -f "$sdk/platforms/android-37.0/android.jar" ]]; then
+                listing=$(JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$manager" --list)
+                if grep -qF 'platforms;android-37.0' <<<"$listing"; then
+                  packages+=('platforms;android-37.0')
+                else
+                  packages+=('platforms;android-37')
+                fi
+              fi
+            fi
+            if (( ${#packages[@]} )); then
+              JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$manager" --sdk_root="$sdk" --install "${packages[@]}" </dev/null
+            fi
+            if [[ -f scripts/verify_project.py ]]; then
+              python3 scripts/verify_project.py
+            elif [[ -f scripts/verify_android_source.py ]]; then
+              python3 scripts/verify_android_source.py
+            else
+              echo "::error::No supported Nexvibe verification script in the selected project."
+              exit 1
+            fi
+            ./gradlew --version
+          } 2>&1 | tee "$RUNNER_TEMP/diagnostics/prepare.log"
+
+      - name: Build debug and release APKs using the project wrapper
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          staging="$RUNNER_TEMP/nexvibe-stage"
+          mkdir -p "$staging"
+          # Only a disposable build key is available to unzipped Gradle scripts.
+          # The permanent release key stays in a separate job.
+          umask 077
+          export KEYSTORE_FILE="$RUNNER_TEMP/staging.p12" KEY_ALIAS=nexvibe
+          KEYSTORE_PASSWORD=$(openssl rand -hex 20)
+          export KEYSTORE_PASSWORD KEY_PASSWORD="$KEYSTORE_PASSWORD"
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$KEYSTORE_FILE" \
+            -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Nexvibe Temporary Build'
+          args=(--no-daemon --max-workers=2 --no-configuration-cache --console=plain --stacktrace
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8")
+          module=app
+          flavor=
+          if [[ "$LAYOUT" == full ]]; then
+            module=androidApp
+            flavor=Full
+            args+=(-Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore)
+            [[ ! -e local.properties ]] || { echo '::error::Remove local.properties from the ZIP.'; exit 1; }
+            printf 'NUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_STORE_PASSWORD=%s\nNUVIO_RELEASE_KEY_ALIAS=%s\nNUVIO_RELEASE_KEY_PASSWORD=%s\n' \
+              "$KEYSTORE_FILE" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >local.properties
+            trap 'rm -f "$KEYSTORE_FILE" local.properties' EXIT
+          elif [[ "$LAYOUT" == direct ]]; then
+            version=$(sed -n 's/^nexvibe.versionName=//p' gradle.properties | tr -d '\r')
+            if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.-]+$ ]]; then
+              args+=("-Pnexvibe.versionName=$version.$GITHUB_RUN_NUMBER")
+            fi
+          fi
+          # Retry a dependency outage once, without retrying a compiler error.
+          for attempt in 1 2; do
+            log="$RUNNER_TEMP/diagnostics/gradle-$attempt.log"
+            if ./gradlew ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
+              break
+            fi
+            if [[ "$attempt" == 2 ]] || ! grep -Eiq 'HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution' "$log"; then
+              grep -E '(^e: |^FAILURE:|^Execution failed|^> Could not|^Caused by:)' "$log" | head -20 || true
+              exit 1
+            fi
+            sleep 15
+          done
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          for kind in debug release; do
+            dir="$module/build/outputs/apk/${flavor:+full/}$kind"
+            shopt -s nullglob
+            all=("$dir"/*.apk)
+            if [[ ${#all[@]} -gt 1 ]]; then all=("$dir"/*arm64-v8a*.apk); fi
+            [[ ${#all[@]} -eq 1 ]] || { echo "::error::Expected one $kind APK in $dir"; exit 1; }
+            apk="${all[0]}"
+            [[ -s "$apk" && "$apk" != *unsigned* ]] || { echo "::error::Missing signed $kind APK"; exit 1; }
+            "$tools/apksigner" verify "$apk"
+            cp "$apk" "$staging/$kind.apk"
+          done
+
+      - name: Transfer APKs to the clean signing runner
+        if: steps.source.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: internal-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nexvibe-stage/*.apk
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Save failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Nexvibe-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/diagnostics/*.log
+          retention-days: 3
+          if-no-files-found: ignore
+    outputs:
+      stage: ${{ steps.source.outputs.selected }}
+      artifact: internal-build-${{ github.run_id }}-${{ github.run_attempt }}
+
+  finish:
+    name: Verify, sign and deliver
+    needs: build
+    if: needs.build.outputs.stage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: incoming
+
+      - name: Validate Android packages and read version
+        id: inspect
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' </dev/null
+          fi
+          for kind in debug release; do
+            apk="incoming/$kind.apk"
+            "$tools/apksigner" verify "$apk"
+            "$tools/aapt" dump badging "$apk" > "$kind.badging"
+          done
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          def inspect(kind, allowed):
+              text=Path(kind+".badging").read_text(errors="replace")
+              package=re.search(r"^package: (.*)$", text, re.M)
+              if not package:
+                  raise SystemExit("::error::Missing package metadata.")
+              attrs=dict(re.findall(r"(\w+)='([^']*)'",package[1]))
+              if attrs.get("name") not in allowed or ("application-debuggable" in text) != (kind=="debug"):
+                  raise SystemExit("::error::Wrong application ID or build type for "+kind)
+              return attrs
+          debug=inspect("debug",{"com.nexvibe.debug","com.nexvibe.app.debug"})
+          release=inspect("release",{"com.nexvibe.app"})
+          version=release["versionName"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?",version):
+              raise SystemExit("::error::Invalid Android version name.")
+          if debug["versionCode"] != release["versionCode"] or not release["versionCode"].isdigit():
+              raise SystemExit("::error::Debug and release version codes differ.")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("version="+version,file=f)
+              print("code="+release["versionCode"],file=f)
+          PY
+
+      - name: Apply permanent signing key when configured
+        id: sign
+        env:
+          STORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIAS_NAME: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          VERSION: ${{ steps.inspect.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p dist
+          file="dist/Nexvibe-v$VERSION-release.apk"
+          key="$RUNNER_TEMP/nexvibe-release.jks"
+          trap 'rm -f "$key"' EXIT
+          if [[ -n "$STORE_B64" && -n "$STORE_PASS" && -n "$ALIAS_NAME" && -n "$KEY_PASS" ]]; then
+            printf '%s' "$STORE_B64" | tr -d '[:space:]' | base64 --decode > "$key"
+            "$tools/apksigner" sign --ks "$key" --ks-key-alias "$ALIAS_NAME" \
+              --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$file" incoming/release.apk
+            echo "signing=permanent" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$STORE_B64$STORE_PASS$ALIAS_NAME$KEY_PASS" ]]; then
+            echo "::warning::No permanent signing key. This test build cannot update a differently signed installation."
+            cp incoming/release.apk "$file"
+            echo "signing=temporary" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Incomplete signing configuration. Set all four signing secrets or clear the partial setup."
+            exit 1
+          fi
+          "$tools/apksigner" verify --verbose --print-certs "$file"
+          cp incoming/debug.apk "dist/Nexvibe-v$VERSION-debug.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Download release APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Nexvibe-v${{ steps.inspect.outputs.version }}-release.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Download debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Nexvibe-v${{ steps.inspect.outputs.version }}-debug.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Summarize build
+        env:
+          VERSION: ${{ steps.inspect.outputs.version }}
+          CODE: ${{ steps.inspect.outputs.code }}
+          SIGNING: ${{ steps.sign.outputs.signing }}
+        run: |
+          {
+            echo "## Nexvibe $VERSION"
+            echo "Android version code $CODE. Release signing is $SIGNING."
+            echo "Use the release APK for normal installation. The debug APK is a separate test app."
+            if [[ "$SIGNING" == temporary ]]; then
+              echo "This build uses a temporary certificate. Keep your existing installation if you need its data."
+            fi
+            echo "Built from commit $GITHUB_SHA."
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish a new GitHub release without replacing old assets
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.publish) ||
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' ||
+           github.ref == 'refs/heads/master' || github.ref_type == 'tag'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.inspect.outputs.version }}
+          SIGNING: ${{ steps.sign.outputs.signing }}
+          CUSTOM_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="$CUSTOM_TAG"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
+          if [[ -z "$tag" ]]; then
+            tag="v${VERSION%%+*}+build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$ ]] || ! git check-ref-format "refs/tags/$tag"; then
+            echo "::error::Use a version tag such as v4.0.0-beta.2."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" != tag ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "::error::That tag already exists. Choose a new release tag or leave it blank."
+            exit 1
+          fi
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nexvibe $VERSION" --notes-file notes.md)
+          if [[ "$SIGNING" == temporary || "${VERSION%%+*}" == *-* || "${tag%%+*}" == *-* ]]; then
+            args+=(--prerelease --latest=false)
+          fi
+          gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt "${args[@]}"
