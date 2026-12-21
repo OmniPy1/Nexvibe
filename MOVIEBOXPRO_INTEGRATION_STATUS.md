@@ -21,6 +21,9 @@ There is no standalone onboarding/setup completion state in the current source. 
 
 - `scripts/verify_project.py`: passed after the UI and documentation changes (source policy, XML/resource references, manifests, packaged archives, and wrapper integrity).
 - `:composeApp:allTests`: not run to completion. The first attempt's 6 GB Gradle daemon was killed; a bounded-heap retry could not resolve the Android Gradle Plugin from the configured repositories. This runner also has no Android SDK and only JDK 27, not the project's documented JDK 17.
+- GitHub Actions run [50887680586](https://github.com/OmniPy1/Nexvibe/actions/runs/50887680586) succeeded for source commit `0cf444f`, building and verifying debug and release APKs. The artifacts are `Nexvibe-v4.0.0-beta.1.254-debug.apk` and `Nexvibe-v4.0.0-beta.1.254-release.apk`; the workflow verified the release signature and used the configured permanent signing key. Artifacts are available from the Actions run for 30 days.
+- The first remote build caught missing generated string imports; those were fixed in `0cf444f` before the successful build.
+- The APK workflow does not run the project's unit test tasks; no automated unit test suite completed in this session.
 - Account-backed VIP connectivity, provider API behavior, playback, and device lifecycle behavior cannot be validated without official provider access and an Android SDK/device.
 - Exact next step: acquire the provider's authorized interface, implement one supported capability at a time behind an independent provider adapter, and add contract tests before enabling it in discovery.
 - Rollback: revert the feature branch commit(s) or restore the previous `Nexvibe-Android.zip`; no existing provider data or auth state is migrated or modified by this change.
