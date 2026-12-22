@@ -9,7 +9,6 @@ Idempotent: refuses to run once a tracked project exists.
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
-import sys
 import tempfile
 import urllib.request
 import zipfile
@@ -33,7 +32,7 @@ def main():
         if archive.is_symlink() or not zipfile.is_zipfile(archive):
             fail(f"Invalid ZIP or LFS pointer: {archive.name}")
     if not archives:
-        print(f"No root ZIP found; downloading recovery archive from {BACKUP_ref}.")
+        print(f"No root ZIP found; downloading recovery archive from {BACKUP_REF}.")
         target = root / ARCHIVE
         with urllib.request.urlopen(ROOT_URL, timeout=300) as r, open(target, "wb") as f:
             shutil.copyfileobj(r, f)
