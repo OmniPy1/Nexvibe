@@ -1,0 +1,21 @@
+# Gradle / build outputs
+.gradle/
+build/
+**/build/
+.kotlin/
+local.properties
+
+# Signing keys and credentials — never commit these
+*.keystore
+*.jks
+*.p12
+signing.properties
+keystore.properties
+google-services.json
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+captures/
