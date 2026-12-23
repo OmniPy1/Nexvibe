@@ -41,7 +41,7 @@ if not quality.exists():
 internal fun String?.preferOriginalTmdbArtwork(): String? {
     val value = this?.trim()?.takeIf(String::isNotBlank) ?: return null
     val match = TMDB_SIZED_IMAGE.matchEntire(value) ?: return value
-    return "${{match.groupValues[1]}original${{match.groupValues[2]}"
+    return "${match.groupValues[1]}original${match.groupValues[2]}"
 }
 
 private val TMDB_SIZED_IMAGE = Regex(
@@ -105,10 +105,10 @@ patch("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDet
       "    private const val TMDB_ENRICH_TIMEOUT_MS = 5_000L\n",
       "    private const val TMDB_ENRICH_TIMEOUT_MS = 15_000L\n", "TMDB enrichment timeout")
 patch("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
-      "                            ?: kotlinx.coroutines.withTimeoutOrNull(18_000L) {\n",
+      "                            ?: kotlinx.coroutines.withTimeoutOrNull(8_000L) {\n",
       "                            ?: kotlinx.coroutines.withTimeoutOrNull(35_000L) {\n", "automatic trailer resolver timeout")
 patch("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
-      "                                    kotlinx.coroutines.withTimeoutOrNull(20_000L) {\n                                        TrailerPlaybackResolver.resolveFromYouTubeUrl(youtubeUrl)\n",
+      "                                    kotlinx.coroutines.withTimeoutOrNull(12_000L) {\n                                        TrailerPlaybackResolver.resolveFromYouTubeUrl(youtubeUrl)\n",
       "                                    kotlinx.coroutines.withTimeoutOrNull(40_000L) {\n                                        TrailerPlaybackResolver.resolveFromYouTubeUrl(youtubeUrl)\n",
       "manual trailer resolver timeout")
 
@@ -206,7 +206,7 @@ patch(trailers,
       """    var highQualityYouTubeThumbnailFailed by remember(trailer.key) { mutableStateOf(false) }
     val isYouTubeTrailer = trailer.site.equals("YouTube", ignoreCase = true)
     val thumbnailUrl = if (isYouTubeTrailer) {
-        "https://img.youtube.com/vi/${{trailer.key}/${{if (highQualityYouTubeThumbnailFailed) "hqdefault" else "maxresdefault"}.jpg"
+        "https://img.youtube.com/vi/${trailer.key}/${if (highQualityYouTubeThumbnailFailed) "hqdefault" else "maxresdefault"}.jpg"
     } else {
         trailer.thumbnail ?: fallbackThumbnail
     }
@@ -222,7 +222,7 @@ patch(trailers,
                 model = if (trailer.url != null) {
                     trailer.thumbnail ?: fallbackThumbnail
                 } else {
-                    "https://img.youtube.com/vi/${{trailer.key}/mqdefault.jpg"
+                    "https://img.youtube.com/vi/${trailer.key}/mqdefault.jpg"
                 },
 """,
       """            AsyncImage(
