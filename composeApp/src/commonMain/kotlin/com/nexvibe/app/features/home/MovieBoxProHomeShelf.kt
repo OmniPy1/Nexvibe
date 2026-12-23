@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * Displays the MovieBoxPro website inside the app's home feed.
+ * Displays the official MovieBoxPro website inside the Nexvibe 4.0.6 home feed.
  *
  * This is intentionally a website-backed surface: the service's public third-party
  * guide describes opening its website in another app, not a native catalog API.
