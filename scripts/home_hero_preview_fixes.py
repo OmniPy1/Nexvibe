@@ -81,3 +81,4 @@ patch(
     "Classic preview appearance",
 )
 print("Home hero now prefers landscape banners, blends its top edge, and both Theme Studio previews honor Auto/Light/Dark.")
+# Rebuild trigger: validate the portrait poster and mobile hero rendering changes.
