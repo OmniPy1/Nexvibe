@@ -1365,7 +1365,7 @@ updated_person_check = person_check.replace(
     "Portrait(art,personName,personKey,shared,Modifier.fillMaxWidth())",
 ).replace("rememberSaveable(name)", "rememberSaveable(personKey)").replace(
     '"profileImageCandidates" in person_screen',
-    '"profileImageCandidates" in person_screen and "selectedPhoto !in art" in person_screen and "selectPersonArtworkCandidate" in person_screen',
+    '"profileImageCandidates" in person_screen and "selectPersonArtworkCandidate" in person_screen and "it in art && it !in failedPhotos" in person_screen',
 )
 if person_check in verifier_source:
     verifier_source = verifier_source.replace(person_check, updated_person_check, 1)
