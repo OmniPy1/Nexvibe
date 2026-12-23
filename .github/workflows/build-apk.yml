@@ -252,6 +252,9 @@ jobs:
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/catalog/CatalogScreen.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailPosterRailSection.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsRepository.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/tmdb/TmdbMetadataService.kt \
             composeApp/src/androidMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.android.kt \
             composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarSurface.kt; do
