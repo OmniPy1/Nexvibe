@@ -54,10 +54,16 @@ if duplicate_fade in source:
 appearance = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/AppearanceSettingsPage.kt"
 patch(
     appearance,
+    "import androidx.compose.foundation.verticalScroll\\n",
+    "import androidx.compose.foundation.verticalScroll\\nimport androidx.compose.foundation.isSystemInDarkTheme\\n",
+    "system appearance preview import",
+)
+patch(
+    appearance,
     """    val glassDark = draftPreferences.appearance != LiquidGlassAppearance.LIGHT
 """,
     """    val glassDark = when (draftPreferences.appearance) {
-        LiquidGlassAppearance.SYSTEM -> classicPalette.background.luminance() < 0.5f
+        LiquidGlassAppearance.SYSTEM -> isSystemInDarkTheme()
         LiquidGlassAppearance.LIGHT -> false
         LiquidGlassAppearance.DARK -> true
     }
