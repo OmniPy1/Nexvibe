@@ -252,6 +252,9 @@ jobs:
           phase3_feature_overlay = repo_root / "scripts" / "phase3_feature_completion_overlay.py"
           if phase3_feature_overlay.is_file():
               subprocess.check_call(["python3", str(phase3_feature_overlay), str(project)])
+          setup_wizard_overlay = repo_root / "scripts" / "setup_wizard_overlay.py"
+          if setup_wizard_overlay.is_file():
+              subprocess.check_call(["python3", str(setup_wizard_overlay), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
