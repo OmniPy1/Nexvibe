@@ -140,7 +140,10 @@ tmdb.write_text(s)
 
 # Related titles stay enabled as a standalone final section even with grouped tabs.
 meta="composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt"
-patch(meta,'''    val enabledItems = settings.items.filter { it.enabled }
+patch(meta,'''    // Keep More Like This visible and put it after all other configured sections.
+    val enabledItems = settings.items.filter {
+        it.enabled || it.key == MetaScreenSectionKey.MORE_LIKE_THIS
+    }
 ''','''    val enabledItems = settings.items.filter {
         it.enabled && it.key != MetaScreenSectionKey.MORE_LIKE_THIS
     } + settings.items.filter { it.key == MetaScreenSectionKey.MORE_LIKE_THIS }
