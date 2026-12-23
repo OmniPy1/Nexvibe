@@ -1,3 +1,4 @@
 # Source ZIP tombstones: remove these project-relative paths after repository overlays are copied.
 # Keep paths project-relative and use forward slashes.
 composeApp/src/commonTest/kotlin/com/nexvibe/app/features/tmdb/TmdbRelatedSearchTest.kt
+# Trigger test-diagnostics capture after the current host-test failures.
