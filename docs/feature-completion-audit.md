@@ -19,6 +19,13 @@ Baseline: **Nexvibe Android 4.0.6**. This audit is intended to prevent duplicati
 - Episode-release alerts have a configurable per-profile delivery hour (6 AM–11 PM local time), saved locally and included in profile settings sync. Existing profiles default to 9 AM.
 - Android TV launchers can discover the app through the optional Leanback launcher category while touchscreen remains optional. Full D-pad navigation and phone remote pairing still require device-level validation.
 
+## Cast portrait visual upgrade
+
+- Person-detail portraits use the same 2:3 portrait ratio as movie/TV poster artwork.
+- The mobile portrait is enlarged to 224 dp wide (236 dp in wide layouts), with rounded Nuvio styling and the existing shared-element transition from the cast row.
+- TMDB profile URLs prefer the original image rendition; every supplied image URL is retained as a fallback if the high-resolution rendition is unavailable.
+- URL upgrade behavior is covered by common tests.
+
 ## Download-selector enhancement in this change
 
 A visible download icon is added directly to eligible stream cards in the mobile and tablet source selector. It invokes the same queue path as the existing long-press action, including server preparation and supported debrid resolution. Existing pause/resume/retry and download-library behavior remain intact.
