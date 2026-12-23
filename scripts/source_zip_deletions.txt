@@ -4,3 +4,4 @@ composeApp/src/commonTest/kotlin/com/nexvibe/app/features/tmdb/TmdbRelatedSearch
 # Trigger test-diagnostics capture after the current host-test failures.
 # Trigger build for actor-artwork identity fix and expanded test audit artifacts.
 # Run the coordinated stability repair overlay and its complete regression suite.
+# Trigger source preflight compatible with the current navigation overlay.
