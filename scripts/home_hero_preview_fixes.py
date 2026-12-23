@@ -58,18 +58,27 @@ patch(
     "import androidx.compose.foundation.verticalScroll\nimport androidx.compose.foundation.isSystemInDarkTheme\n",
     "system appearance preview import",
 )
-patch(
-    appearance,
-    """    val glassDark = draftPreferences.appearance != LiquidGlassAppearance.LIGHT
-""",
-    """    val glassDark = when (draftPreferences.appearance) {
+system_auto = """    val glassDark = when (draftPreferences.appearance) {
         LiquidGlassAppearance.SYSTEM -> isSystemInDarkTheme()
         LiquidGlassAppearance.LIGHT -> false
         LiquidGlassAppearance.DARK -> true
     }
-""",
-    "Liquid Glass Auto preview appearance",
-)
+"""
+palette_auto = """    val glassDark = when (draftPreferences.appearance) {
+        LiquidGlassAppearance.SYSTEM -> classicPalette.background.luminance() < 0.5f
+        LiquidGlassAppearance.LIGHT -> false
+        LiquidGlassAppearance.DARK -> true
+    }
+"""
+legacy_auto = "    val glassDark = draftPreferences.appearance != LiquidGlassAppearance.LIGHT\n"
+appearance_source = appearance.read_text()
+if system_auto not in appearance_source:
+    if palette_auto in appearance_source:
+        appearance.write_text(appearance_source.replace(palette_auto, system_auto, 1))
+    elif legacy_auto in appearance_source:
+        appearance.write_text(appearance_source.replace(legacy_auto, system_auto, 1))
+    else:
+        raise SystemExit("Home hero / preview fixes: cannot locate a recognized Liquid Glass Auto preview expression")
 patch(
     appearance,
     """                        dark = true,
