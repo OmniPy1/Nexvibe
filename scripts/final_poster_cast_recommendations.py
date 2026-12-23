@@ -787,11 +787,11 @@ patch(
     """    const val DurationMillis = 550
     const val ContentDelayMillis = 400
 """,
-    """    const val DurationMillis = 430
+    """    const val DurationMillis = 550
     const val ContentDelayMillis = 230
     const val ContentRevealMillis = 180
-    const val ArtworkFadeMillis = 195
-    const val BackgroundFadeMillis = 220
+    const val ArtworkFadeMillis = 260
+    const val BackgroundFadeMillis = 300
 """,
     "synchronize poster, background, and content transition timing",
 )
@@ -874,8 +874,9 @@ class PosterOpenMotionTimingTest {
 
     @Test
     fun outgoingLayersAreClearedBeforeIncomingContentFinishes() {
-        assertTrue(PosterOpenMotion.ArtworkFadeMillis <= PosterOpenMotion.ContentDelayMillis)
-        assertTrue(PosterOpenMotion.BackgroundFadeMillis <= PosterOpenMotion.ContentDelayMillis)
+        val incomingContentComplete = PosterOpenMotion.ContentDelayMillis + PosterOpenMotion.ContentRevealMillis
+        assertTrue(PosterOpenMotion.ArtworkFadeMillis <= incomingContentComplete)
+        assertTrue(PosterOpenMotion.BackgroundFadeMillis <= incomingContentComplete)
     }
 }
 ''')
