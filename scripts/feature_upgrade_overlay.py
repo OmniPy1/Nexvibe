@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a first-class download action to Nexvibe's existing stream selector."""
+"""Add a first-class download action to Nexvibe's existing stream selector. Safe to re-run."""
 from pathlib import Path
 import sys
 
