@@ -19,6 +19,7 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - '*.gradle*'
+      - 'scripts/**'
   workflow_dispatch:
     inputs:
       zip_file:
@@ -94,10 +95,21 @@ jobs:
                       print("No new source in this push. Skipping an older build.")
                       return False
                   added = [n for n in names if n in changed]
+                  overlay_changed = any(
+                      n.startswith(("app/", "androidApp/", "composeApp/", "native/", "gradle/", "scripts/"))
+                      or n in ("gradle.properties", "gradlew")
+                      or re.fullmatch(r"[^/]+\\.gradle(?:\\.kts)?", n)
+                      for n in changed
+                  )
                   if added:
                       names = added
+                  elif overlay_changed:
+                      # Keep this release line pinned to the verified 4.0.6 source archive.
+                      pinned = [n for n in names if n.lower() == "nexvibe-android-4.0.6-source.zip"]
+                      if pinned:
+                          names = pinned
                   elif names:
-                      print("No selected ZIP changed. Use Run workflow to rebuild an older archive.")
+                      print("No selected ZIP or source overlay changed. Use Run workflow to rebuild an older archive.")
                       return False
               if not names:
                   return None
@@ -148,6 +160,23 @@ jobs:
           for name in ("gradlew","gradle/wrapper/gradle-wrapper.jar","gradle/wrapper/gradle-wrapper.properties"):
               if not (project/name).is_file():
                   fail("Missing "+name+" in selected project. Use the complete source ZIP.")
+          # Apply reviewed source overlays from this repository after unpacking the pinned ZIP.
+          # This keeps the original 4.0.6 archive intact and makes all overlay changes auditable.
+          import shutil
+          repo_root = Path.cwd()
+          for overlay_name in ("composeApp",):
+              overlay = repo_root / overlay_name
+              if overlay.is_dir():
+                  shutil.copytree(
+                      overlay,
+                      project / overlay_name,
+                      dirs_exist_ok=True,
+                      ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin", "*.iml"),
+                  )
+          for script_name in ("movieboxpro_overlay.py", "movieboxpro_home_overlay.py"):
+              overlay_script = repo_root / "scripts" / script_name
+              if overlay_script.is_file():
+                  subprocess.check_call(["python3", str(overlay_script), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
