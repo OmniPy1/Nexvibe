@@ -15,3 +15,5 @@ internal expect fun MovieBoxProHomeShelf(
 )
 
 // Build trigger: keep this source overlay covered by the Android CI pipeline.
+
+// CI concurrency: newer source builds supersede older Android build runs.
