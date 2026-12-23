@@ -917,3 +917,49 @@ if video_check not in verifier_source:
     verifier_source = verifier_source.replace(marker, video_check + marker, 1)
     verifier.write_text(verifier_source)
 print("Source verifier now checks detector-derived residual crop and video-aware gradient bounds.")
+
+
+# Do not let NavDisplay independently fade the outgoing screen while the
+# poster-morph overlay is already shrinking and fading that same screen.
+# Its default exit animation was the source of doubled text/buttons during
+# poster-open navigation. Keep only the dedicated poster transition motion.
+patch(
+    navigation,
+    """    val metadata = if (key == state.active?.to) {
+        entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+        }
+    } else {
+        entry.metadata
+    }
+""",
+    """    val metadata = when (key) {
+        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+        }
+        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith ExitTransition.None
+        }
+        else -> entry.metadata
+    }
+""",
+    "disable duplicate outgoing route fade during poster morph",
+)
+
+# The release verifier checks that the outgoing route is explicitly prevented
+# from running a second NavDisplay fade during the shared-poster transition.
+val marker = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
+require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
+"""
+val replacement = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
+require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
+poster_navigation = sources[common/"navigation/PosterNavigationTransition.kt"]
+require("state.active?.from" in poster_navigation and "ExitTransition.None" in poster_navigation, "No duplicate outgoing poster-navigation fade")
+"""
+patch(
+    "scripts/verify_android_source.py",
+    marker,
+    replacement,
+    "verify synchronized outgoing poster transition",
+)
+print("Poster navigation now uses one outgoing fade source, avoiding doubled screens during the hero morph.")
