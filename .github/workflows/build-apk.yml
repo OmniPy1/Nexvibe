@@ -212,6 +212,32 @@ jobs:
               print("selected=true",file=f)
           PY
 
+      - name: Capture applied Liquid Glass sources for review
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/liquid-glass-review"
+          mkdir -p "$out"
+          for file in \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Tokens.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsRepository.kt \
+            composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarSurface.kt; do
+            if [[ -f "$PROJECT_DIR/$file" ]]; then
+              mkdir -p "$out/$(dirname "$file")"
+              cp "$PROJECT_DIR/$file" "$out/$file"
+            fi
+          done
+          gzip -dc scripts/liquid_glass_overlay.py.gz > "$out/liquid_glass_overlay.py"
+      - name: Upload applied Liquid Glass source snapshot
+        if: steps.source.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: liquid-glass-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/liquid-glass-review
+          retention-days: 3
+          if-no-files-found: error
+
       - uses: actions/setup-java@v6
         if: steps.source.outputs.selected == 'true'
         with:
