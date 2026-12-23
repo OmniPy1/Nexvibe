@@ -19,8 +19,6 @@ on:
       - 'gradle.properties'
       - '.github/workflows/build-apk.yml'
       - 'gradlew'
-      - 'scripts/movieboxpro_overlay.py'
-      - 'scripts/movieboxpro_home_overlay.py'
       - '*.gradle*'
       - 'scripts/**'
   workflow_dispatch:
@@ -186,7 +184,6 @@ jobs:
               if overlay_file.is_file():
                   shutil.copy2(overlay_file, project / filename)
           print("Applied source overlay directories:", overlay_count)
-          # MovieBoxPro website shelf removed: no WebView injection into the native home feed.
           feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
           if feature_overlay_script.is_file():
               subprocess.check_call(["python3", str(feature_overlay_script), str(project)])
