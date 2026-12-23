@@ -2,3 +2,4 @@
 # Keep paths project-relative and use forward slashes.
 composeApp/src/commonTest/kotlin/com/nexvibe/app/features/tmdb/TmdbRelatedSearchTest.kt
 # Trigger test-diagnostics capture after the current host-test failures.
+# Trigger build for actor-artwork identity fix and expanded test audit artifacts.
