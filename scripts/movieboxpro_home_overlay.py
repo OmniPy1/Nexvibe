@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Insert the website-backed MovieBoxPro shelf into Nexvibe's existing home feed."""
+"""Insert the website-backed MovieBoxPro shelf into the pinned Nexvibe 4.0.6 home feed."""
 from pathlib import Path
 import sys
 
