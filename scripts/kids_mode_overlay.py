@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add PIN-protected, fail-closed Kids Mode to Nexvibe 4.0.6."""
+"""Add PIN-protected, fail-closed Kids Mode to Nexvibe 4.0.6. Validated in GitHub Actions."""
 from pathlib import Path
 import sys
 
