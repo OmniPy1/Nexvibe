@@ -195,6 +195,9 @@ jobs:
           feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
           if feature_overlay_script.is_file():
               subprocess.check_call(["python3", str(feature_overlay_script), str(project)])
+          safe_mode_overlay_script = repo_root / "scripts" / "safe_mode_overlay.py"
+          if safe_mode_overlay_script.is_file():
+              subprocess.check_call(["python3", str(safe_mode_overlay_script), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
