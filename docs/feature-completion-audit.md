@@ -25,7 +25,7 @@ A source provider controls what it exposes. Nexvibe cannot truthfully promise th
 
 ## Remaining completion work
 
-1. **Crash Safe Mode:** detect repeated startup failures, boot with risky add-ons/previews disabled, and offer a safe rollback of the last changed settings.
+1. **Crash Safe Mode (initial recovery added in this branch):** detects repeated incomplete Android startups, pauses third-party add-on catalogs and presents a recovery exit on Home. A broader settings rollback and preview isolation remain follow-on work.
 2. **Full backup and restore:** user-controlled encrypted export/import with preview, integrity checking, and clear handling of credentials and downloads. Existing account sync and legacy migration are not substitutes for a full local backup.
 3. **Kids Mode:** content-rating limits and lockable settings. Existing profile PINs and parental-guide warnings do not currently constitute content blocking.
 4. **TV and remote improvements:** audit Android TV launchability and D-pad focus, then add an authenticated phone-as-remote pairing flow only where a receiver/player transport can be secured.
