@@ -528,7 +528,7 @@ internal object PosterOpenMotion {
         return points.last().value
     }
 }
-'''.trimStart()
+'''.lstrip()
 motion_path.writeText(motion_source, encoding="utf-8")
 
 # Persist the incoming request for the lifetime of its route entry. When the user
