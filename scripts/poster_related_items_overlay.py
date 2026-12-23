@@ -582,7 +582,7 @@ new_fetch_related = """    suspend fun fetchRelatedTitles(
     ): String? {
         val normalizedTitle = title.trim()
         if (normalizedTitle.isBlank()) return null
-        val year = Regex("""\\\\b(19|20)\\\\d{2}\\\\b""")
+        val year = Regex("\\\\b(19|20)\\\\d{2}\\\\b")
             .find(releaseInfo.orEmpty())?.value
         val yearKey = if (mediaType == "tv") "first_air_date_year" else "year"
         val baseQuery = mapOf(
@@ -708,11 +708,22 @@ patch(
     meta_screen,
     """    val enabledItems = settings.items.filter { it.enabled }
 """,
-    """    val enabledItems = settings.items.filter {
-        it.enabled || it.key == MetaScreenSectionKey.MORE_LIKE_THIS
-    }
+    """    // Keep More Like This visible and put it after all other configured sections.
+    val enabledItems = settings.items.filter {
+        it.enabled && it.key != MetaScreenSectionKey.MORE_LIKE_THIS
+    } + settings.items.filter { it.key == MetaScreenSectionKey.MORE_LIKE_THIS }
 """,
-    "keep related-title tab enabled",
+    "keep related-title tab enabled and ordered last",
+)
+patch(
+    meta_screen,
+    """        val groupId = if (settings.tabLayout) section.tabGroupForRendering(settings.episodeCardStyle) else null
+""",
+    """        val groupId = if (
+            settings.tabLayout && section.key != MetaScreenSectionKey.MORE_LIKE_THIS
+        ) section.tabGroupForRendering(settings.episodeCardStyle) else null
+""",
+    "render related titles as a standalone final section",
 )
 patch(
     meta_screen,
