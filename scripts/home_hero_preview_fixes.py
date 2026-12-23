@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Fix Nexvibe's phone hero artwork selection and theme preview appearance modes."""
+"""Keep phone hero artwork portrait-first and align Theme Studio Auto previews."""
 from pathlib import Path
 import sys
 
 if len(sys.argv) != 2:
     raise SystemExit("usage: home_hero_preview_fixes.py PROJECT_ROOT")
 root = Path(sys.argv[1]).resolve()
+
 
 def patch(path: Path, old: str, new: str, label: str) -> None:
     if not path.is_file():
@@ -18,29 +19,28 @@ def patch(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"Home hero / preview fixes: expected one {label} anchor, found {count}")
     path.write_text(source.replace(old, new, 1))
 
+
 hero = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt"
-patch(
-    hero,
-    "import androidx.compose.ui.graphics.Brush\n",
-    "import androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\n",
-    "home hero Color import",
-)
-patch(
-    hero,
-    "        val bannerFirst = layout.isTablet || maxWidth > layout.heroHeight\n",
-    "        val bannerFirst = true // Landscape artwork first on phones; portrait poster is only a fallback.\n",
-    "mobile hero artwork selection",
-)
 source = hero.read_text()
-top_marker = "                // Home hero top edge fade\n"
-if top_marker not in source:
+if "import androidx.compose.ui.graphics.Color\n" not in source:
+    patch(
+        hero,
+        "import androidx.compose.ui.graphics.Brush\n",
+        "import androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\n",
+        "home hero Color import",
+    )
+
+# Do not override bannerFirst. The responsive source selection intentionally uses
+# portrait posters on phones and landscape banners only on wider tablet layouts.
+source = hero.read_text()
+if "Home hero top poster fade" not in source and "Home hero top edge fade" not in source:
     bottom = """                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(layout.bottomFadeHeight)
                         .align(Alignment.BottomCenter)
 """
-    top = """                // Home hero top edge fade
+    top = """                // Home hero top poster fade
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -80,5 +80,5 @@ patch(
     "                        dark = classicPalette.background.luminance() < 0.5f,\n                        clarity = 100,\n",
     "Classic preview appearance",
 )
-print("Home hero now prefers landscape banners, blends its top edge, and both Theme Studio previews honor Auto/Light/Dark.")
-# Rebuild trigger: validate the portrait poster and mobile hero rendering changes.
+
+print("Phone hero retains portrait poster artwork, its 2:3 crop, and a single top fade; Theme Studio previews honor Auto/Light/Dark.")
