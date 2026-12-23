@@ -1269,3 +1269,134 @@ class PersonProfileImageCandidatesTest {
     }
 }
 ''')
+
+# Isolate saveable artwork state by person identity, not display name. A reused
+# screen with the same name but a different TMDB/person ID must not keep the
+# previous person's photo or provider selection.
+patch(
+    person,
+    """    var attempt by remember(seed) { mutableIntStateOf(0) }
+""",
+    """    val personKey = remember(personId, personName, identifiers) {
+        buildString {
+            append(personId.takeIf { it > 0 }?.toString() ?: "no-tmdb-id")
+            append('|')
+            append(personName.trim().lowercase())
+            identifiers.toSortedMap().forEach { (key, value) ->
+                append('|')
+                append(key)
+                append(':')
+                append(value)
+            }
+        }
+    }
+    var attempt by remember(seed) { mutableIntStateOf(0) }
+""",
+    "stable actor identity key",
+)
+person_path = ROOT / person
+person_source = person_path.read_text()
+old_key = "rememberSaveable(personName)"
+new_key = "rememberSaveable(personKey)"
+if old_key in person_source:
+    count = person_source.count(old_key)
+    if count != 4:
+        raise SystemExit(f"Person artwork state: expected four person-scoped wizard keys, found {count}")
+    person_source = person_source.replace(old_key, new_key)
+elif person_source.count(new_key) != 4:
+    raise SystemExit("Person artwork state: person-scoped saveable keys are incomplete")
+old_calls = "Portrait(art,personName,shared,"
+new_calls = "Portrait(art,personName,personKey,shared,"
+if old_calls in person_source:
+    if person_source.count(old_calls) != 2:
+        raise SystemExit("Person artwork state: expected two portrait call sites")
+    person_source = person_source.replace(old_calls, new_calls)
+elif person_source.count(new_calls) != 2:
+    raise SystemExit("Person artwork state: portrait call sites are incomplete")
+person_path.write_text(person_source)
+patch(
+    person,
+    """private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier: Modifier) {""",
+    """private fun Portrait(art: List<String>, name: String, personKey: String, shared: Modifier, modifier: Modifier) {""",
+    "pass identity into portrait state",
+)
+patch(
+    person,
+    """    LaunchedEffect(art, failedPhotos) {
+        if (selectedPhoto == null || selectedPhoto in failedPhotos) {
+            selectedPhoto = art.firstOrNull { it !in failedPhotos }
+        }
+    }
+""",
+    """    LaunchedEffect(art, failedPhotos) {
+        selectedPhoto = selectPersonArtworkCandidate(art, selectedPhoto, failedPhotos)
+    }
+""",
+    "replace stale actor photo when current identity artwork changes",
+)
+patch(
+    person,
+    """@Composable
+private fun Portrait(art: List<String>, name: String, personKey: String, shared: Modifier, modifier: Modifier) {""",
+    """internal fun selectPersonArtworkCandidate(
+    art: List<String>,
+    selectedPhoto: String?,
+    failedPhotos: Set<String>,
+): String? = selectedPhoto?.takeIf { it in art && it !in failedPhotos }
+    ?: art.firstOrNull { it !in failedPhotos }
+
+@Composable
+private fun Portrait(art: List<String>, name: String, personKey: String, shared: Modifier, modifier: Modifier) {""",
+    "testable actor artwork selection policy",
+)
+verifier_source = verifier.read_text()
+updated_person_check = person_check.replace(
+    "Portrait(art,personName,shared,Modifier.fillMaxWidth())",
+    "Portrait(art,personName,personKey,shared,Modifier.fillMaxWidth())",
+).replace("rememberSaveable(name)", "rememberSaveable(personKey)").replace(
+    '"profileImageCandidates" in person_screen',
+    '"profileImageCandidates" in person_screen and "selectedPhoto !in art" in person_screen and "selectPersonArtworkCandidate" in person_screen',
+)
+if person_check in verifier_source:
+    verifier_source = verifier_source.replace(person_check, updated_person_check, 1)
+elif updated_person_check not in verifier_source:
+    raise SystemExit("Person artwork verifier: existing identity/cache check not found")
+verifier.write_text(verifier_source)
+
+selection_test = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/details/PersonArtworkSelectionTest.kt"
+selection_test.parent.mkdir(parents=True, exist_ok=True)
+selection_test.write_text('''package com.nexvibe.app.features.details
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class PersonArtworkSelectionTest {
+    @Test
+    fun currentPhotoIsKeptWhenStillValidForTheSamePerson() {
+        val images = listOf("original.jpg", "h632.jpg")
+        assertEquals("h632.jpg", selectPersonArtworkCandidate(images, "h632.jpg", emptySet()))
+    }
+
+    @Test
+    fun stalePhotoFromPreviousPersonIsReplaced() {
+        val images = listOf("new-person-original.jpg", "new-person-fallback.jpg")
+        assertEquals(
+            "new-person-original.jpg",
+            selectPersonArtworkCandidate(images, "previous-person.jpg", emptySet()),
+        )
+    }
+
+    @Test
+    fun failedPhotoUsesNextAvailableFallback() {
+        val images = listOf("original.jpg", "h632.jpg", "w185.jpg")
+        assertEquals("h632.jpg", selectPersonArtworkCandidate(images, "original.jpg", setOf("original.jpg")))
+    }
+
+    @Test
+    fun emptyOrFailedArtworkDoesNotReturnAnInvalidUrl() {
+        assertEquals(null, selectPersonArtworkCandidate(emptyList(), "old.jpg", emptySet()))
+        assertEquals(null, selectPersonArtworkCandidate(listOf("bad.jpg"), "bad.jpg", setOf("bad.jpg")))
+    }
+}
+''')
+print("Actor artwork state now follows stable person identity and replaces stale images, with regression tests.")
