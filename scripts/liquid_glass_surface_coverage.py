@@ -74,8 +74,24 @@ patch(
     "shared dialog glass material",
 )
 
-# Animate palette transitions so selecting a tint or appearance eases across the whole Material theme.
+# Composable palette helpers must run in the composable body, not inside remember's non-composable calculation.
 theme = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt"
+patch(
+    theme,
+    """    val palette = remember(basePalette, liquidGlassPreferences, resolvedDark) {
+        if (useGlass) liquidGlassPalette(basePalette, liquidGlassPreferences, resolvedDark) else basePalette
+    }
+""",
+    """    val palette = if (useGlass) {
+        liquidGlassPalette(basePalette, liquidGlassPreferences, resolvedDark)
+    } else {
+        basePalette
+    }
+""",
+    "composable Liquid Glass palette calculation",
+)
+
+# Animate palette transitions so selecting a tint or appearance eases across the whole Material theme.
 if "import androidx.compose.animation.animateColorAsState\n" not in theme.read_text():
     patch(
         theme,
