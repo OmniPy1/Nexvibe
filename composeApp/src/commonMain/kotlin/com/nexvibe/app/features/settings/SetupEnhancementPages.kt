@@ -200,9 +200,27 @@ internal fun SetupReadinessStep(viewer: NuvioProfile, open: (SettingsPage) -> Un
                 SetupReadinessRow("Playback", playerText +
                     ". Preferences are loaded; playback itself is verified when you start a video.", "Configured")
                 SettingsGroupDivider(false)
+                SetupReadinessRow(
+                    "Streaming",
+                    "Up to ${player.streamAutoPlayFallbackMaxSources} fallback sources • next-episode preloading ${if (player.preloadNextEpisodeSources) "on" else "off"}.",
+                    "Configured",
+                )
+                SettingsGroupDivider(false)
+                SetupReadinessRow(
+                    "Casting",
+                    "Nearby receiver discovery happens when you open Cast from an eligible video. Setup does not scan your network.",
+                    "On demand",
+                )
+                SettingsGroupDivider(false)
                 SetupReadinessRow("Artwork",
                     "${if (SetupPreferences.option(profile, "artwork_hd", true)) "Original-resolution" else "Source-sized"} images • ${if (SetupPreferences.option(profile, "artwork_preload", true)) "poster preloading on" else "poster preloading off"}",
                     "Configured")
+                SettingsGroupDivider(false)
+                SetupReadinessRow(
+                    "Motion and accessibility",
+                    "Animations follow Android's system animator scale, including reduced-motion settings.",
+                    "System",
+                )
                 SettingsGroupDivider(false)
                 SetupReadinessRow("Family viewing",
                     if (player.showParentalGuide) "Parental guide labels are enabled." else "Parental guide labels are disabled.",
