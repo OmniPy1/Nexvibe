@@ -454,12 +454,37 @@ patch(cast,
 
 # The profile detail portrait already has the correct 2:3 shape; keep it aligned with carousel.
 
-# Liquid Glass root composition was already made stable by the existing Theme Studio overlay.
-# Verify that no theme-specific wrapper replaces the application content subtree.
-theme = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt"
-theme_source = theme.read_text()
-if "LiquidGlassBackdrop" not in theme_source or "SkeletonAnimationProvider(content = content)" not in theme_source:
-    raise SystemExit("Final integration overlay: expected the shared Liquid Glass content root")
+# Liquid Glass: keep one identical content root across every theme.
+# Conditional root wrappers dispose remember state, navigation-local state, and player UI.
+theme = "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt"
+patch(theme,
+'''        MaterialTheme(colorScheme = colorScheme, typography = NuvioTypography) {
+            if (useGlass) {
+                Box(Modifier.fillMaxSize().background(colorScheme.background)) {
+                    LiquidGlassBackdrop(liquidGlassPreferences)
+                    SkeletonAnimationProvider(content = content)
+                }
+            } else {
+                SkeletonAnimationProvider(content = content)
+            }
+        }
+''',
+'''        MaterialTheme(colorScheme = colorScheme, typography = NuvioTypography) {
+            // The same Box and SkeletonAnimationProvider remain mounted in every theme.
+            // Liquid Glass changes only the backdrop layer, never the navigation/content root.
+            Box(
+                Modifier.fillMaxSize().background(
+                    if (useGlass) colorScheme.background else Color.Transparent,
+                ),
+            ) {
+                if (useGlass) {
+                    LiquidGlassBackdrop(liquidGlassPreferences, Modifier.fillMaxSize())
+                }
+                SkeletonAnimationProvider(content = content)
+            }
+        }
+''',
+"stable Liquid Glass root content composition")
 
 
 # Do not synchronously write the theme preference on the UI thread during the transition.
