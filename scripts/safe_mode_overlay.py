@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add Android startup crash-loop recovery to the pinned Nexvibe 4.0.6 source."""
+"""Add Android startup crash-loop recovery to the pinned Nexvibe 4.0.6 source. Safe to re-run."""
 from pathlib import Path
 import sys
 
