@@ -224,6 +224,9 @@ jobs:
           poster_related_overlay = repo_root / "scripts" / "poster_related_items_overlay.py"
           if poster_related_overlay.is_file():
               subprocess.check_call(["python3", str(poster_related_overlay), str(project)])
+          final_poster_cast_overlay = repo_root / "scripts" / "final_poster_cast_recommendations.py"
+          if final_poster_cast_overlay.is_file():
+              subprocess.check_call(["python3", str(final_poster_cast_overlay), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
@@ -250,6 +253,13 @@ jobs:
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomePosterCard.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/catalog/CatalogScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastAddons.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastMerge.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsParser.kt \
+            composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailPosterRailSection.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsRepository.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt \
