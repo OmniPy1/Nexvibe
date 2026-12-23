@@ -170,7 +170,7 @@ private fun SourceHealthSettingsSection(isTablet: Boolean) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(row.host, style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = "\${row.successes} successful · \${row.failures} failed · \${row.averageStartMs?.let { "\$it ms average start" } ?: "no successful start yet"}",
+                                text = "${row.successes} successful · ${row.failures} failed · ${row.averageStartMs?.let { "$it ms average start" } ?: "no successful start yet"}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -284,10 +284,10 @@ platform.write_text(platform_source)
 # Add the delivery-time preference with a local draft and explicit save.
 settings = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/NotificationsSettingsPage.kt"
 settings_source = settings.read_text()
-if "Episode release alert time" not in settings_source:
+if "EPISODE RELEASE TIME" not in settings_source:
     settings_source = settings_source.replace(
-        "import androidx.compose.runtime.remember\n",
-        "import androidx.compose.runtime.remember\nimport androidx.compose.runtime.getValue\nimport androidx.compose.runtime.setValue\nimport androidx.compose.runtime.mutableIntStateOf\nimport androidx.compose.runtime.saveable.rememberSaveable\n",
+        "import androidx.compose.runtime.Composable\n",
+        "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.getValue\nimport androidx.compose.runtime.setValue\nimport androidx.compose.runtime.mutableIntStateOf\nimport androidx.compose.runtime.saveable.rememberSaveable\n",
         1,
     )
     settings_source = settings_source.replace(
