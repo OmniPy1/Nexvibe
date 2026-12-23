@@ -311,3 +311,30 @@ patch(
 )
 
 print("Applied Nexvibe stability repairs: Infuse callbacks, external-player chooser, hero semantics/layout, updater, safe autoplay defaults, poster navigation, branding and isolated local-backend test support.")
+
+
+# Maven Central started returning HTTP 429 to the hosted runner for the Compose
+# plugin marker. Prefer Google's read-only Maven Central mirror while retaining
+# the official Google, Maven Central and Plugin Portal repositories as fallbacks.
+# Apply the mirror to both plugin resolution and ordinary dependency resolution.
+settings_path = ROOT / "settings.gradle.kts"
+settings_source = settings_path.read_text(encoding="utf-8")
+mirror_marker = "GoogleHostedMavenCentral"
+if settings_source.count(mirror_marker) == 0:
+    plugin_anchor = "pluginManagement {\\n    repositories {\\n"
+    dependency_anchor = "dependencyResolutionManagement {\\n    repositories {\\n"
+    mirror = (
+        "        // Read-only Maven Central mirror avoids transient 429 responses from the canonical endpoint.\\n"
+        "        maven(\\"https://maven-central.storage-download.googleapis.com/maven2\\") {\\n"
+        "            name = \\"GoogleHostedMavenCentral\\"\\n"
+        "        }\\n"
+    )
+    if settings_source.count(plugin_anchor) != 1 or settings_source.count(dependency_anchor) != 1:
+        raise SystemExit("Stability repair: expected one plugin and one dependency repository block in settings.gradle.kts")
+    settings_source = settings_source.replace(plugin_anchor, plugin_anchor + mirror, 1)
+    settings_source = settings_source.replace(dependency_anchor, dependency_anchor + mirror, 1)
+    settings_path.write_text(settings_source, encoding="utf-8")
+elif settings_source.count(mirror_marker) != 2:
+    raise SystemExit("Stability repair: Maven Central mirror configuration is only partially applied")
+
+print("Applied Maven Central mirror fallback for Gradle plugin and library resolution.")
