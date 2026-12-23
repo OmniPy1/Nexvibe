@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add phase-two Nexvibe settings improvements: source health, alert time, TV launcher."""
+"""Add phase-two Nexvibe settings improvements: source health, alert time, TV launcher. Safe to re-run."""
 from pathlib import Path
 import sys
 
