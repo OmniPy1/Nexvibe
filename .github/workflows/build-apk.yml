@@ -217,7 +217,9 @@ jobs:
               subprocess.check_call(["python3", str(hero_preview_fixes), str(project)])
           poster_trailer_quality_overlay = repo_root / "scripts" / "poster_trailer_quality_overlay.py"
           if poster_trailer_quality_overlay.is_file():
-              subprocess.check_call(["python3", str(poster_trailer_quality_overlay), str(project)])
+              subprocess.check_call(["python3", str(poster_trailer_quality_overlay), str(project)])          trailer_hardening = repo_root / "scripts" / "trailer_extraction_hardening.py"
+          if trailer_hardening.is_file():
+              subprocess.check_call(["python3", str(trailer_hardening), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
