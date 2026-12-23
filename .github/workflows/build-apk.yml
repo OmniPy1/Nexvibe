@@ -227,6 +227,9 @@ jobs:
           final_poster_cast_overlay = repo_root / "scripts" / "final_poster_cast_recommendations.py"
           if final_poster_cast_overlay.is_file():
               subprocess.check_call(["python3", str(final_poster_cast_overlay), str(project)])
+          phase3_feature_overlay = repo_root / "scripts" / "phase3_feature_completion_overlay.py"
+          if phase3_feature_overlay.is_file():
+              subprocess.check_call(["python3", str(phase3_feature_overlay), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
@@ -434,7 +437,7 @@ jobs:
           # Retry repository outages and unresolved plugin markers once. Keep compiler errors fail-fast.
           for attempt in 1 2; do
             log="$RUNNER_TEMP/diagnostics/gradle-$attempt.log"
-            if ./gradlew ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
+            if ./gradlew :composeApp:allTests ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
               break
             fi
             retryable='HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution|Plugin \\[id: .* was not found|could not resolve plugin artifact'
