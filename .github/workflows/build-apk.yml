@@ -413,14 +413,7 @@ jobs:
             if (( ${#packages[@]} )); then
               JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$manager" --sdk_root="$sdk" --install "${packages[@]}" </dev/null
             fi
-            if [[ -f scripts/verify_project.py ]]; then
-              python3 scripts/verify_project.py
-            elif [[ -f scripts/verify_android_source.py ]]; then
-              python3 scripts/verify_android_source.py
-            else
-              echo "::error::No supported Nexvibe verification script in the selected project."
-              exit 1
-            fi
+            python3 "$GITHUB_WORKSPACE/scripts/nexvibe_source_preflight.py" "$PROJECT_DIR"
             ./gradlew --version
           } 2>&1 | tee "$RUNNER_TEMP/diagnostics/prepare.log"
 
