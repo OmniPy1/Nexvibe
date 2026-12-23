@@ -462,9 +462,9 @@ jobs:
             if ./gradlew :composeApp:allTests ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
               break
             fi
-            retryable='HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution|Plugin \\[id: .* was not found|could not resolve plugin artifact'
+            retryable='HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution|Plugin \[id: .* was not found|could not resolve plugin artifact'
             if [[ "$attempt" == 2 ]] || ! grep -Eiq "$retryable" "$log"; then
-              grep -E '(^e: |^FAILURE:|^Execution failed|^> Could not|^Caused by:)' "$log" | head -20 || true
+              grep -E '(^e: |^FAILURE:|^Execution failed|^> Could not|^Caused by:| FAILED$|tests completed, [0-9]+ failed)' "$log" | head -40 || true
               exit 1
             fi
             echo "Retrying Gradle dependency/plugin resolution with refreshed metadata and detailed diagnostics."
