@@ -19,6 +19,7 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'scripts/movieboxpro_overlay.py'
+      - 'scripts/movieboxpro_home_overlay.py'
       - '*.gradle*'
   workflow_dispatch:
     inputs:
@@ -178,6 +179,9 @@ jobs:
           overlay_script = repo_root / "scripts" / "movieboxpro_overlay.py"
           if overlay_script.is_file():
               subprocess.check_call(["python3", str(overlay_script), str(project)])
+          home_overlay_script = repo_root / "scripts" / "movieboxpro_home_overlay.py"
+          if home_overlay_script.is_file():
+              subprocess.check_call(["python3", str(home_overlay_script), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
