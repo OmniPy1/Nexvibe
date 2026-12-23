@@ -1,3 +1,3 @@
-# Paths to remove from the selected source ZIP after repository overlays are copied.
+# Source ZIP tombstones: remove these project-relative paths after repository overlays are copied.
 # Keep paths project-relative and use forward slashes.
 composeApp/src/commonTest/kotlin/com/nexvibe/app/features/tmdb/TmdbRelatedSearchTest.kt
