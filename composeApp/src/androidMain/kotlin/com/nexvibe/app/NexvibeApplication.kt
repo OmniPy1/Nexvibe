@@ -21,6 +21,7 @@ import com.nexvibe.app.features.servers.plex.PlexArtworkInterceptor
 import com.nexvibe.app.features.servers.silo.SiloArtworkInterceptor
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import okio.Path.Companion.toOkioPath
 
 /**
  * Creates the shared Coil loader before the first Compose image request and gives
@@ -41,7 +42,7 @@ class NexvibeApplication : Application(), SingletonImageLoader.Factory {
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(context.cacheDir.resolve(ARTWORK_CACHE_DIRECTORY))
+                    .directory(context.cacheDir.resolve(ARTWORK_CACHE_DIRECTORY).toOkioPath())
                     .maxSizeBytes(artworkCacheBytes)
                     .build()
             }
