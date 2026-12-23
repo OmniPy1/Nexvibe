@@ -321,13 +321,13 @@ settings_path = ROOT / "settings.gradle.kts"
 settings_source = settings_path.read_text(encoding="utf-8")
 mirror_marker = "GoogleHostedMavenCentral"
 if settings_source.count(mirror_marker) == 0:
-    plugin_anchor = "pluginManagement {\\n    repositories {\\n"
-    dependency_anchor = "dependencyResolutionManagement {\\n    repositories {\\n"
+    plugin_anchor = "pluginManagement {\n    repositories {\n"
+    dependency_anchor = "dependencyResolutionManagement {\n    repositories {\n"
     mirror = (
-        "        // Read-only Maven Central mirror avoids transient 429 responses from the canonical endpoint.\\n"
-        "        maven(\\"https://maven-central.storage-download.googleapis.com/maven2\\") {\\n"
-        "            name = \\"GoogleHostedMavenCentral\\"\\n"
-        "        }\\n"
+        "        // Read-only Maven Central mirror avoids transient 429 responses from the canonical endpoint.\n"
+        "        maven(\"https://maven-central.storage-download.googleapis.com/maven2\") {\n"
+        "            name = \"GoogleHostedMavenCentral\"\n"
+        "        }\n"
     )
     if settings_source.count(plugin_anchor) != 1 or settings_source.count(dependency_anchor) != 1:
         raise SystemExit("Stability repair: expected one plugin and one dependency repository block in settings.gradle.kts")
