@@ -184,6 +184,28 @@ jobs:
               overlay_file = repo_root / filename
               if overlay_file.is_file():
                   shutil.copy2(overlay_file, project / filename)
+
+          # A source ZIP is the baseline, not the authority for files deleted
+          # from the reviewed repository overlay. Apply explicit tombstones so
+          # removed Kotlin sources cannot be resurrected by ZIP extraction.
+          deletion_manifest = repo_root / "scripts" / "source_zip_deletions.txt"
+          removed_source_files = 0
+          if deletion_manifest.is_file():
+              for raw_path in deletion_manifest.read_text(encoding="utf-8").splitlines():
+                  relative_path = raw_path.strip()
+                  if not relative_path or relative_path.startswith("#"):
+                      continue
+                  relative = PurePosixPath(relative_path)
+                  if (relative.is_absolute() or ".." in relative.parts
+                          or "\\\\" in relative_path or not relative.parts):
+                      fail("Unsafe path in source ZIP deletion manifest.")
+                  target = project.joinpath(*relative.parts)
+                  if target.is_file() or target.is_symlink():
+                      target.unlink()
+                      removed_source_files += 1
+                  elif target.exists():
+                      fail("Source ZIP deletion manifest points to a non-file.")
+          print("Removed obsolete source ZIP files:", removed_source_files)
           print("Applied source overlay directories:", overlay_count)
           feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
           if feature_overlay_script.is_file():
