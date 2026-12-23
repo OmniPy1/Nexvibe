@@ -206,6 +206,59 @@ jobs:
                   elif target.exists():
                       fail("Source ZIP deletion manifest points to a non-file.")
           print("Removed obsolete source ZIP files:", removed_source_files)
+          # The source archive intentionally omits large Android binary AARs.
+          # Restore the exact arm64 dependency packages maintained alongside it.
+          import io, hashlib
+          dependency_archives = sorted((repo_root / "nexvibe-deps").rglob("*.zip"))
+          if not dependency_archives:
+              fail("Missing nexvibe-deps ZIP archives. Restore the committed Android dependency packages.")
+          libraries_dir = project / "composeApp" / "libs"
+          libraries_dir.mkdir(parents=True, exist_ok=True)
+          restored_aars = {}
+
+          def collect_dependency_aars(payload, origin, depth=0):
+              try:
+                  with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                      for entry in bundle.infolist():
+                          if entry.is_dir():
+                              continue
+                          relative = PurePosixPath(entry.filename)
+                          if (relative.is_absolute() or ".." in relative.parts or
+                                  "\\" in entry.filename or entry.file_size > 512 * 1024 * 1024):
+                              fail("Unsafe or oversized entry in Android dependency archive: " + origin)
+                          if relative.suffix.lower() == ".aar":
+                              data = bundle.read(entry)
+                              name = relative.name
+                              target = libraries_dir / name
+                              digest = hashlib.sha256(data).hexdigest()
+                              if not zipfile.is_zipfile(io.BytesIO(data)):
+                                  fail("Android dependency is not a valid AAR: " + origin + "!" + entry.filename)
+                              if target.exists():
+                                  existing = hashlib.sha256(target.read_bytes()).hexdigest()
+                                  if existing != digest:
+                                      fail("Conflicting copies of Android AAR " + name)
+                              else:
+                                  target.write_bytes(data)
+                              restored_aars[name] = origin + "!" + entry.filename
+                          elif relative.suffix.lower() == ".zip" and depth < 2:
+                              collect_dependency_aars(bundle.read(entry), origin + "!" + entry.filename, depth + 1)
+              except zipfile.BadZipFile:
+                  fail("Invalid nested ZIP in Android dependency package: " + origin)
+
+          for dependency_archive in dependency_archives:
+              print("Inspecting Android dependency package:", dependency_archive.relative_to(repo_root))
+              collect_dependency_aars(dependency_archive.read_bytes(), str(dependency_archive.relative_to(repo_root)))
+
+          required_aars = {
+              "nuvio-libass-release.aar",
+              "quickjs-kt-android-1.0.5-nuvio.aar",
+          }
+          missing_aars = sorted(required_aars - restored_aars.keys())
+          print("Restored Android AAR files:", sorted(restored_aars))
+          if missing_aars:
+              fail("Android dependency ZIPs do not contain required AARs: " + ", ".join(missing_aars))
+          for name in sorted(required_aars):
+              print("Verified Android AAR:", name, "from", restored_aars[name])
           print("Applied source overlay directories:", overlay_count)
           feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
           if feature_overlay_script.is_file():
