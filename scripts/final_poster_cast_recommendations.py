@@ -1314,6 +1314,16 @@ if old_calls in person_source:
 elif person_source.count(new_calls) != 2:
     raise SystemExit("Person artwork state: portrait call sites are incomplete")
 person_path.write_text(person_source)
+portrait_key = "rememberSaveable(name)"
+portrait_key_replacement = "rememberSaveable(personKey)"
+if portrait_key in person_source:
+    count = person_source.count(portrait_key)
+    if count != 2:
+        raise SystemExit(f"Person artwork state: expected two portrait keys, found {count}")
+    person_source = person_source.replace(portrait_key, portrait_key_replacement)
+elif person_source.count(portrait_key_replacement) != 2:
+    raise SystemExit("Person artwork state: portrait saveable keys are incomplete")
+person_path.write_text(person_source)
 patch(
     person,
     """private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier: Modifier) {""",
