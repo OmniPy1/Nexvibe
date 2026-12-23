@@ -235,8 +235,11 @@ jobs:
             composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Tokens.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsRepository.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/AppearanceSettingsPage.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/LiquidGlassPreferences.kt \
             composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt \
+            composeApp/src/androidMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.android.kt \
             composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarSurface.kt; do
             if [[ -f "$PROJECT_DIR/$file" ]]; then
               mkdir -p "$out/$(dirname "$file")"
@@ -244,6 +247,28 @@ jobs:
             fi
           done
           gzip -dc scripts/liquid_glass_overlay.py.gz > "$out/liquid_glass_overlay.py"
+          python3 - "$PROJECT_DIR" "$out" <<'PY'
+          import shutil
+          import sys
+          from pathlib import Path
+          project, output = map(Path, sys.argv[1:])
+          terms = ("HeroTrailerPlayerSurface", "TextureView", "PlayerView")
+          matches = []
+          for source in project.rglob("*.kt"):
+              if any(part in {"build", ".gradle", ".kotlin"} for part in source.parts):
+                  continue
+              try:
+                  content = source.read_text(errors="replace")
+              except OSError:
+                  continue
+              if any(term in content for term in terms):
+                  relative = source.relative_to(project)
+                  target = output / "player-source" / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(source, target)
+                  matches.append(str(relative))
+          print("Captured player surface sources:", *matches, sep="\\n  ")
+          PY
       - name: Upload applied Liquid Glass source snapshot
         if: steps.source.outputs.selected == 'true'
         uses: actions/upload-artifact@v7
