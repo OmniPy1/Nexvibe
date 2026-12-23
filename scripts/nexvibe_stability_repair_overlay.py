@@ -310,6 +310,323 @@ patch(
     "implicit default for disabled engine auto-switch",
 )
 
+
+# --- Follow-up regressions found by the 4.0.6 Android host-test audit. ---
+
+# Tracking credentials are read by non-composable configuration objects during
+# startup. Keep the shared store outside Compose snapshots, and collect it only
+# from the composable editor.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/TrackingKeys.kt",
+    "import kotlinx.coroutines.launch\n",
+    "import kotlinx.coroutines.launch\n"
+    "import kotlinx.coroutines.flow.MutableStateFlow\n"
+    "import kotlinx.coroutines.flow.StateFlow\n"
+    "import kotlinx.coroutines.flow.asStateFlow\n",
+    "tracking key flow imports",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/TrackingKeys.kt",
+    """internal object TrackingKeys {
+    private var entries by mutableStateOf<Map<String, String>>(emptyMap())
+    fun value(name: String) = entries[name]
+    fun replace(values: Map<String, String>) { entries = values }
+}""",
+    """internal object TrackingKeys {
+    private val mutableEntries = MutableStateFlow<Map<String, String>>(emptyMap())
+    val entries: StateFlow<Map<String, String>> = mutableEntries.asStateFlow()
+
+    fun value(name: String): String? = mutableEntries.value[name]
+
+    fun replace(values: Map<String, String>) {
+        mutableEntries.value = values
+    }
+}""",
+    "snapshot-safe tracking credential store",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/TrackingKeys.kt",
+    "    val scope = rememberCoroutineScope()\n",
+    "    val scope = rememberCoroutineScope()\n"
+    "    val currentKeys by TrackingKeys.entries.collectAsState()\n",
+    "tracking editor observes credential flow",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/TrackingKeys.kt",
+    "                if (TrackingKeys.value(id) != null) TextButton",
+    "                if (currentKeys[id] != null) TextButton",
+    "tracking editor reads collected credential state",
+)
+
+# Keep server-owned avatar IDs intact. The local catalogue remains the fallback
+# for absent or legacy local IDs, but must not erase identifiers it does not own.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/profiles/ProfileRepository.kt",
+    """    private fun NuvioProfile.withCurrentAvatar(): NuvioProfile {
+        val next = AvatarRepository.choice(this).id
+        return if (avatarId == next && avatarUrl == null) this else copy(avatarId = next, avatarUrl = null)
+    }""",
+    """    private fun NuvioProfile.withCurrentAvatar(): NuvioProfile {
+        // IDs not owned by the local avatar catalogue belong to the active server.
+        // Preserve them for round-trips; the UI already renders a safe local fallback.
+        if (!avatarId.isNullOrBlank() && !avatarId.startsWith("local-")) return this
+        val next = AvatarRepository.choice(this).id
+        return if (avatarId == next && avatarUrl == null) this else copy(avatarId = next, avatarUrl = null)
+    }""",
+    "preserve server-owned profile avatar IDs",
+)
+
+# Android's system resolver is the selected "Always ask" mode. Launch the
+# original ACTION_VIEW intent so resume and result extras reach the chosen player.
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/player/ExternalPlayerPlatform.android.kt",
+    "            val base=buildExternalPlayerIntent(context,request,uri,null,false)\n",
+    "            val base=buildExternalPlayerIntent(context,request,uri,null,false)\n"
+    "            if (playerId == AndroidSystemPlayerId) {\n"
+    "                return ExternalPlayerIntentResult.Success(base)\n"
+    "            }\n",
+    "preserve resume extras with the Android system resolver",
+)
+
+# Use the recorded reference motion rather than a generic easing curve. The
+# samples are captured at the original frame times, with linear interpolation
+# between adjacent frames to avoid introducing curve-fitting drift.
+motion_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/PosterOpenMotion.kt"
+motion_source = '''
+package com.nexvibe.app.core.ui
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
+
+internal object PosterOpenMotion {
+    const val DurationMillis = 700
+    const val ContentDelayMillis = 430
+    const val ContentRevealMillis = 180
+    const val ArtworkFadeMillis = 260
+    const val BackgroundFadeMillis = 300
+
+    private data class MotionPoint(val timeMillis: Float, val value: Float)
+
+    private val expansion = listOf(
+        MotionPoint(0f, 0f),
+        MotionPoint(16.3f, 0.04607046f),
+        MotionPoint(33f, 0.13008130f),
+        MotionPoint(51.3f, 0.18428184f),
+        MotionPoint(66.3f, 0.23170732f),
+        MotionPoint(83f, 0.31300813f),
+        MotionPoint(99.7f, 0.40243902f),
+        MotionPoint(116.3f, 0.48373984f),
+        MotionPoint(133f, 0.55826558f),
+        MotionPoint(149.7f, 0.62737127f),
+        MotionPoint(166.3f, 0.68563686f),
+        MotionPoint(183f, 0.73577236f),
+        MotionPoint(199.7f, 0.78048780f),
+        MotionPoint(216.3f, 0.81842818f),
+        MotionPoint(233f, 0.84959350f),
+        MotionPoint(249.7f, 0.87669377f),
+        MotionPoint(266.3f, 0.90108401f),
+        MotionPoint(283f, 0.91869919f),
+        MotionPoint(316.3f, 0.94579946f),
+        MotionPoint(349.7f, 0.96476965f),
+        MotionPoint(383f, 0.97696477f),
+        MotionPoint(416.3f, 0.98509485f),
+        MotionPoint(449.7f, 0.99051491f),
+        MotionPoint(483f, 0.99457995f),
+        MotionPoint(DurationMillis.toFloat(), 1f),
+    )
+
+    private val artworkFade = listOf(
+        MotionPoint(0f, 1f),
+        MotionPoint(16.666f, 0.969f),
+        MotionPoint(33.333f, 0.847f),
+        MotionPoint(51.666f, 0.739f),
+        MotionPoint(66.666f, 0.739f),
+        MotionPoint(83.333f, 0.626f),
+        MotionPoint(100f, 0.509f),
+        MotionPoint(116.666f, 0.397f),
+        MotionPoint(133.333f, 0.285f),
+        MotionPoint(ArtworkFadeMillis.toFloat(), 0f),
+    )
+
+    private val backgroundFade = listOf(
+        MotionPoint(0f, 1f),
+        MotionPoint(33f, 0.788f),
+        MotionPoint(66f, 0.645f),
+        MotionPoint(100f, 0.467f),
+        MotionPoint(133f, 0.342f),
+        MotionPoint(BackgroundFadeMillis.toFloat(), 0f),
+    )
+
+    private val backgroundScale = listOf(
+        MotionPoint(0f, 1f),
+        MotionPoint(33f, 0.988f),
+        MotionPoint(66f, 0.978f),
+        MotionPoint(100f, 0.963f),
+        MotionPoint(133f, 0.953f),
+        MotionPoint(550f, 0.9f),
+        MotionPoint(DurationMillis.toFloat(), 0.9f),
+    )
+
+    // Fraction of the expanding screen-space artwork bounds, derived from the
+    // reference's measured screen sigma at each sampled frame.
+    private val artworkBlur = listOf(
+        MotionPoint(0f, 0f),
+        MotionPoint(16.666f, 0.004197193f),
+        MotionPoint(33.333f, 0.016776840f),
+        MotionPoint(51.666f, 0.029932168f),
+        MotionPoint(66.666f, 0.030421426f),
+        MotionPoint(83.333f, 0.046902850f),
+        MotionPoint(100f, 0.064933701f),
+        MotionPoint(116.666f, 0.083234442f),
+        MotionPoint(133.333f, 0.106359043f),
+        MotionPoint(200f, 0.14f),
+    )
+
+    fun bounds(start: Rect, end: Rect, elapsedMillis: Float): Rect =
+        lerp(start, end, sample(expansion, elapsedMillis))
+
+    fun backgroundScale(elapsedMillis: Float): Float =
+        sample(backgroundScale, elapsedMillis)
+
+    fun artworkAlpha(elapsedMillis: Float): Float =
+        sample(artworkFade, elapsedMillis)
+
+    fun backgroundAlpha(elapsedMillis: Float): Float =
+        sample(backgroundFade, elapsedMillis)
+
+    fun artworkBlurFraction(elapsedMillis: Float): Float =
+        sample(artworkBlur, elapsedMillis)
+
+    fun artworkBlurRadius(artwork: Size, bounds: Size, elapsedMillis: Float): Size {
+        val fraction = artworkBlurFraction(elapsedMillis)
+        return Size(
+            blurRadiusForSigma(artwork.width * fraction),
+            blurRadiusForSigma(artwork.height * bounds.width / bounds.height * fraction),
+        )
+    }
+
+    fun backgroundBlurSigmaDp(elapsedMillis: Float): Float {
+        val progress = (elapsedMillis / 200f).coerceIn(0f, 1f)
+        return 16f * progress * progress
+    }
+
+    fun blurRadiusForSigma(sigma: Float): Float =
+        ((sigma - 0.5f) / 0.57735f).coerceAtLeast(0f)
+
+    private fun sample(points: List<MotionPoint>, elapsedMillis: Float): Float {
+        if (elapsedMillis <= points.first().timeMillis) return points.first().value
+        for (index in 1 until points.size) {
+            val next = points[index]
+            if (elapsedMillis <= next.timeMillis) {
+                val previous = points[index - 1]
+                val fraction = ((elapsedMillis - previous.timeMillis) /
+                    (next.timeMillis - previous.timeMillis)).coerceIn(0f, 1f)
+                return previous.value + (next.value - previous.value) * fraction
+            }
+        }
+        return points.last().value
+    }
+}
+'''.trimStart()
+motion_path.writeText(motion_source, encoding="utf-8")
+
+# Persist the incoming request for the lifetime of its route entry. When the user
+# backs out during the blank interval the request is cancelled, but must not make
+# the destination render just because state.active has become null.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.remember\n",
+    "import androidx.compose.runtime.Composable\n"
+    "import androidx.compose.runtime.SideEffect\n"
+    "import androidx.compose.runtime.mutableStateOf\n"
+    "import androidx.compose.runtime.remember\n",
+    "poster route content gate imports",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    "    val openingRequest = remember(request, incoming) { request?.takeIf { incoming } }\n",
+    "    val openingRequestState = remember(route) { mutableStateOf<PosterNavigationRequest?>(null) }\n"
+    "    SideEffect {\n"
+    "        if (incoming && openingRequestState.value == null) {\n"
+    "            openingRequestState.value = request\n"
+    "        }\n"
+    "    }\n"
+    "    val openingRequest = openingRequestState.value ?: request?.takeIf { incoming }\n",
+    "retain poster content gate across cancellation",
+)
+
+# Complete the request from the measured animation clock. The NavDisplay's
+# transition-settled callback is not guaranteed to run after route removal.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt",
+    """            request.revealContent()
+        }
+    }
+
+    LaunchedEffect(request, incoming, outgoing, transition.currentState, transition.targetState, transition.isRunning)""",
+    """            request.revealContent()
+            snapshotFlow { request.elapsedMillis }.first {
+                it >= PosterOpenMotion.DurationMillis.toFloat()
+            }
+            state.complete(request)
+        }
+    }
+
+    LaunchedEffect(request, incoming, outgoing, transition.currentState, transition.targetState, transition.isRunning)""",
+    "complete poster transition from its clock",
+)
+
+# The settings interaction test intends to turn the auto-switch setting OFF.
+# Seed it ON first so the click and subsequent reload verify a real state change.
+patch(
+    "composeApp/src/androidHostTest/kotlin/com/nexvibe/app/features/settings/SettingsPagesTest.kt",
+    "        PlayerSettingsStorage.initialize(context)\n"
+    "        PlayerSettingsRepository.clearLocalState()\n",
+    "        PlayerSettingsStorage.initialize(context)\n"
+    "        PlayerSettingsStorage.saveAutoSwitchPlaybackEngineOnError(true)\n"
+    "        PlayerSettingsRepository.clearLocalState()\n",
+    "initialize auto-switch test to exercise OFF transition",
+)
+
+# FIRST_STREAM honors source-health ranking. Verify that built-in Usenet remains
+# an eligible installed-addon candidate instead of assuming it must rank first.
+patch(
+    "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/streams/StreamAutoPlaySelectorTest.kt",
+    """        fun select(selectedAddons: Set<String>, source: StreamAutoPlaySource = StreamAutoPlaySource.ALL_SOURCES) =
+            StreamAutoPlaySelector.selectAutoPlayStream(
+                streams = listOf(usenet, addon),
+                mode = StreamAutoPlayMode.FIRST_STREAM,
+                regexPattern = "",
+                source = source,
+                installedAddonNames = setOf("AddonA", BUILT_IN_USENET_GROUP_NAME),
+                selectedAddons = selectedAddons,
+                selectedPlugins = setOf("Some plugin"),
+            )""",
+    """        fun evaluate(selectedAddons: Set<String>, source: StreamAutoPlaySource = StreamAutoPlaySource.ALL_SOURCES) =
+            StreamAutoPlaySelector.evaluateAutoPlayStream(
+                streams = listOf(usenet, addon),
+                mode = StreamAutoPlayMode.FIRST_STREAM,
+                regexPattern = "",
+                source = source,
+                installedAddonNames = setOf("AddonA", BUILT_IN_USENET_GROUP_NAME),
+                selectedAddons = selectedAddons,
+                selectedPlugins = setOf("Some plugin"),
+            )
+
+        fun select(selectedAddons: Set<String>, source: StreamAutoPlaySource = StreamAutoPlaySource.ALL_SOURCES) =
+            evaluate(selectedAddons, source).stream""",
+    "inspect eligible autoplay candidates in test",
+)
+patch(
+    "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/streams/StreamAutoPlaySelectorTest.kt",
+    "        assertEquals(usenet, select(emptySet(), StreamAutoPlaySource.INSTALLED_ADDONS_ONLY))\n",
+    "        assertTrue(usenet in evaluate(emptySet(), StreamAutoPlaySource.INSTALLED_ADDONS_ONLY).readyStreams)\n",
+    "assert built-in Usenet remains an eligible installed-addon candidate",
+)
+
+print("Applied follow-up regression repairs: snapshot-safe tracking keys, avatar preservation, Android resume extras, reference poster motion, cancellable poster navigation, and isolated settings/autoplay tests.")
+
 print("Applied Nexvibe stability repairs: Infuse callbacks, external-player chooser, hero semantics/layout, updater, safe autoplay defaults, poster navigation, branding and isolated local-backend test support.")
 
 
