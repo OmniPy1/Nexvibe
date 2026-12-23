@@ -1,0 +1,36 @@
+name: Capture Nexvibe source for poster and trailer diagnosis
+
+on:
+  push:
+    branches:
+      - nexvibe-liquid-glass-clean
+    paths:
+      - .github/workflows/capture-poster-trailer-source.yml
+
+permissions:
+  contents: read
+
+jobs:
+  capture-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify and stage the exact source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s NexVibe-Android-4.0.6-source.zip
+          unzip -tq NexVibe-Android-4.0.6-source.zip
+          mkdir -p "$RUNNER_TEMP/nexvibe-source"
+          cp NexVibe-Android-4.0.6-source.zip "$RUNNER_TEMP/nexvibe-source/"
+          sha256sum "$RUNNER_TEMP/nexvibe-source/NexVibe-Android-4.0.6-source.zip" > "$RUNNER_TEMP/nexvibe-source/SHA256SUMS.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nexvibe-poster-trailer-source
+          path: ${{ runner.temp }}/nexvibe-source
+          retention-days: 3
+          if-no-files-found: error
