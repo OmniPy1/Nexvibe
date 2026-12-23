@@ -55,22 +55,18 @@ replace_once(
 preferences = "composeApp/src/androidMain/kotlin/com/nexvibe/app/SetupPreferences.android.kt"
 replace_once(
     preferences,
-    'private fun key(profile: Int) = ProfileScopedKey.of("setup_v4", profile)',
-    'private fun key(profile: Int) = ProfileScopedKey.of("setup_v5", profile)',
-    "setup preference version",
-)
-replace_once(
-    preferences,
-    '''    actual fun step(profile: Int) = prefs.getInt(key(profile) + "_step", 0)
+    '''    actual fun step(profile: Int) = prefs.getInt(stepKey(profile) + "_step", 0)
     actual fun saveStep(profile: Int, value: Int) {
-        prefs.edit().putInt(key(profile) + "_step", value).apply()
+        prefs.edit().putInt(stepKey(profile) + "_step", value).apply()
     }''',
-    '''    actual fun step(profile: Int): Int {
-        val currentKey = key(profile) + "_step"
+    '''    private fun stepKey(profile: Int) = ProfileScopedKey.of("setup_v5", profile)
+    actual fun step(profile: Int): Int {
+        val currentKey = stepKey(profile) + "_step"
         if (prefs.contains(currentKey)) return prefs.getInt(currentKey, 0)
 
-        // Preserve the user's place in the older six-step setup guide.
-        val legacyKey = ProfileScopedKey.of("setup_v4", profile) + "_step"
+        // Migrate only the wizard position. Keep the setup_v4 completion flag
+        // so returning users are not forced through onboarding again.
+        val legacyKey = key(profile) + "_step"
         val legacyPage = prefs.getInt(legacyKey, 0)
         val migratedPage = when (legacyPage) {
             0 -> 0 // Style
@@ -84,10 +80,29 @@ replace_once(
         return migratedPage
     }
     actual fun saveStep(profile: Int, value: Int) {
-        prefs.edit().putInt(key(profile) + "_step", value).apply()
+        prefs.edit().putInt(stepKey(profile) + "_step", value).apply()
     }''',
     "setup progress migration",
 )
+
+replace_once(
+    preferences,
+    '''    actual fun close(profile: Int, finished: Boolean) {
+        val edit = prefs.edit().putBoolean(key(profile), true)
+        if (finished) edit.remove(key(profile) + "_step")
+        edit.apply()
+    }''',
+    '''    actual fun close(profile: Int, finished: Boolean) {
+        val edit = prefs.edit().putBoolean(key(profile), true)
+        if (finished) {
+            edit.remove(stepKey(profile) + "_step")
+            edit.remove(key(profile) + "_step")
+        }
+        edit.apply()
+    }''',
+    "preserve setup completion while clearing migrated progress",
+)
+);
 
 home = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeCatalogSection.kt"
 replace_once(
