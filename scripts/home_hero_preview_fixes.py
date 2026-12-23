@@ -185,9 +185,9 @@ patch(
 # applies immediately and bypasses the preview/Apply workflow.
 appearance_source = appearance.read_text()
 legacy_start = appearance_source.find(
-    "    item {\\n        val glassPreferences by ThemeSettingsRepository.liquidGlassPreferences.collectAsStateWithLifecycle()\\n"
+    "    item {\n        val glassPreferences by ThemeSettingsRepository.liquidGlassPreferences.collectAsStateWithLifecycle()\n"
 )
-legacy_end_anchor = "    item {\\n        var showLanguageSheet by remember { mutableStateOf(false) }\\n"
+legacy_end_anchor = "    item {\n        var showLanguageSheet by remember { mutableStateOf(false) }\n"
 if legacy_start >= 0:
     legacy_end = appearance_source.find(legacy_end_anchor, legacy_start)
     if legacy_end < 0:
