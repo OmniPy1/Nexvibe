@@ -266,10 +266,17 @@ private fun StreamItem.canOfferDownload(debridEnabled: Boolean): Boolean {
         !path.endsWith(".mpd") &&
         !path.endsWith(".torrent")
 
+    val p2pDownloadReady = if (com.nexvibe.app.core.build.AppFeaturePolicy.p2pEnabled) {
+        com.nexvibe.app.features.p2p.P2pSettingsRepository.ensureLoaded()
+        com.nexvibe.app.features.p2p.P2pSettingsRepository.uiState.value.p2pEnabled
+    } else {
+        false
+    }
+
     return directFileUrl ||
         needsServerPreparation ||
         (debridEnabled && isAddonDebridCandidate) ||
-        (com.nexvibe.app.core.build.AppFeaturePolicy.p2pEnabled && needsLocalDebridResolve && p2pInfoHash != null)
+        (p2pDownloadReady && needsLocalDebridResolve && p2pInfoHash != null)
 }
 
 """
