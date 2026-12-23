@@ -790,8 +790,8 @@ patch(
     """    const val DurationMillis = 430
     const val ContentDelayMillis = 230
     const val ContentRevealMillis = 180
-    private const val ArtworkFadeMillis = 195
-    private const val BackgroundFadeMillis = 220
+    const val ArtworkFadeMillis = 195
+    const val BackgroundFadeMillis = 220
 """,
     "synchronize poster, background, and content transition timing",
 )
