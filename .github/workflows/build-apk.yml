@@ -205,6 +205,9 @@ jobs:
           liquid_glass_fixes = repo_root / "scripts" / "liquid_glass_compile_fixes.py"
           if liquid_glass_fixes.is_file():
               subprocess.check_call(["python3", str(liquid_glass_fixes), str(project)])
+          liquid_glass_coverage = repo_root / "scripts" / "liquid_glass_surface_coverage.py"
+          if liquid_glass_coverage.is_file():
+              subprocess.check_call(["python3", str(liquid_glass_coverage), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
