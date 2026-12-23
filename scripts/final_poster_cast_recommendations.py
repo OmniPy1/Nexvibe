@@ -112,10 +112,6 @@ patch(meta,'''    // Keep More Like This visible and put it after all other conf
         it.enabled && it.key != MetaScreenSectionKey.MORE_LIKE_THIS
     } + settings.items.filter { it.key == MetaScreenSectionKey.MORE_LIKE_THIS }
 ''',"force Related section enabled and order last")
-patch(meta,'''        val groupId = if (settings.tabLayout) section.tabGroupForRendering(settings.episodeCardStyle) else null
-''','''        val groupId = if (settings.tabLayout && section.key != MetaScreenSectionKey.MORE_LIKE_THIS)
-            section.tabGroupForRendering(settings.episodeCardStyle) else null
-''',"keep Related independent of tab groups")
 
 player_source = (ROOT / player).read_text()
 if "var aspect by remember" in player_source or "kotlin.math.abs(aspect" in player_source:
