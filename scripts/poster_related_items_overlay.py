@@ -608,62 +608,12 @@ patch(
     "visible related-title loading state",
 )
 
-# A regression test for title/year disambiguation and anime TV routing.
-related_test = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/tmdb/TmdbRelatedSearchTest.kt"
-related_test.parent.mkdir(parents=True, exist_ok=True)
-related_test.write_text('''package com.nuvio.app.features.tmdb
-
-import kotlin.test.Test
-import kotlin.test.assertEquals
-
-class TmdbRelatedSearchTest {
-    @Test
-    fun titleLookupPrefersTheMatchingReleaseYear() {
-        val results = listOf(
-            TmdbDiscoverResult(
-                id = 10,
-                title = "The Example",
-                releaseDate = "1998-01-01",
-                voteCount = 900,
-            ),
-            TmdbDiscoverResult(
-                id = 20,
-                title = "The Example",
-                releaseDate = "2025-01-01",
-                voteCount = 20,
-            ),
-        )
-        assertEquals(20, selectRelatedTmdbSearchId(results, "The Example", "2025"))
-    }
-
-    @Test
-    fun titleLookupMatchesOriginalTitles() {
-        val results = listOf(
-            TmdbDiscoverResult(
-                id = 30,
-                name = "A Localized Title",
-                originalName = "Original Anime Name",
-                firstAirDate = "2024-04-01",
-            ),
-        )
-        assertEquals(30, selectRelatedTmdbSearchId(results, "Original Anime Name", "2024"))
-    }
-
-    @Test
-    fun unrelatedSearchResultsAreRejected() {
-        val results = listOf(
-            TmdbDiscoverResult(id = 40, title = "An Unrelated Film", releaseDate = "2025-01-01"),
-        )
-        assertEquals(null, selectRelatedTmdbSearchId(results, "The Wanted Film", "2025"))
-    }
-
-    @Test
-    fun animeSeriesUsesTelevisionSearch() {
-        assertEquals("tv", normalizeMetaType("anime"))
-        assertEquals("tv", normalizeMetaType("series"))
-    }
-}
-''')
+# TMDB related-search regression coverage is owned by the Android host-test
+# source set in the repository overlay. Do not regenerate it under commonTest:
+# the production TMDB models/helpers are Android-source-set scoped.
+related_test = ROOT / "composeApp/src/androidFullHostTest/kotlin/com/nexvibe/app/features/tmdb/TmdbRelatedSearchTest.kt"
+if not related_test.is_file():
+    raise SystemExit("Missing Android host TMDB regression test from the repository overlay.")
 
 print("Portrait detail hero, poster-style actor profiles, and title-resolved related recommendations applied.")
 
