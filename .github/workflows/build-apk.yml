@@ -249,6 +249,9 @@ jobs:
           final_poster_cast_overlay = repo_root / "scripts" / "final_poster_cast_recommendations.py"
           if final_poster_cast_overlay.is_file():
               subprocess.check_call(["python3", str(final_poster_cast_overlay), str(project)])
+          stability_repair_overlay = repo_root / "scripts" / "nexvibe_stability_repair_overlay.py"
+          if stability_repair_overlay.is_file():
+              subprocess.check_call(["python3", str(stability_repair_overlay), str(project)])
           phase3_feature_overlay = repo_root / "scripts" / "phase3_feature_completion_overlay.py"
           if phase3_feature_overlay.is_file():
               subprocess.check_call(["python3", str(phase3_feature_overlay), str(project)])
@@ -333,7 +336,9 @@ jobs:
           project, destination = Path(sys.argv[1]), Path(sys.argv[2])
           roots = [
               project / "composeApp/src/commonMain/kotlin",
+              project / "composeApp/src/fullCommonMain/kotlin",
               project / "composeApp/src/androidMain/kotlin",
+              project / "composeApp/src/androidFull/kotlin",
               project / "composeApp/src/commonMain/resources",
               project / "composeApp/src/androidMain/res",
               project / "composeApp/src/androidMain/AndroidManifest.xml",
@@ -502,25 +507,31 @@ jobs:
           import sys, zipfile
           from pathlib import Path
           project, destination = Path(sys.argv[1]), Path(sys.argv[2])
-          roots = [
-              project / "composeApp/build/test-results/testAndroidHostTest",
-              project / "composeApp/build/reports/tests/testAndroidHostTest",
-              project / "composeApp/build/reports/tests/allTests",
+          report_roots = [
+              project / "composeApp/build/test-results",
+              project / "composeApp/build/reports/tests",
+          ]
+          source_roots = [
               project / "composeApp/src/commonTest",
               project / "composeApp/src/androidHostTest",
               project / "composeApp/src/androidFullHostTest",
               project / "composeApp/src/androidUnitTest",
               project / "composeApp/src/androidInstrumentedTest",
+              project / "composeApp/src/fullCommonMain",
+              project / "composeApp/src/androidFull",
           ]
           count = 0
           with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-              for root in roots:
-                  if root.is_file():
-                      archive.write(root, root.relative_to(project))
-                      count += 1
-                  elif root.is_dir():
+              for root in report_roots:
+                  if root.is_dir():
                       for file in root.rglob("*"):
-                          if file.is_file() and not any(part in {"build", ".gradle", ".kotlin"} for part in file.parts):
+                          if file.is_file():
+                              archive.write(file, file.relative_to(project))
+                              count += 1
+              for root in source_roots:
+                  if root.is_dir():
+                      for file in root.rglob("*"):
+                          if file.is_file() and not any(part in {".gradle", ".kotlin"} for part in file.parts):
                               archive.write(file, file.relative_to(project))
                               count += 1
           print(f"Captured {count} test report/source files ({destination.stat().st_size} bytes)")
