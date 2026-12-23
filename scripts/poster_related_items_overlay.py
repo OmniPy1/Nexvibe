@@ -330,195 +330,20 @@ class TmdbAnimeTypeTest {
 
 
 
-# ─── Portrait detail hero, actor poster profiles, and reliable recommendations ───
-
-# The detail-page hero used a landscape backdrop and a shorter mobile viewport.
-# On phones it now uses the title's real portrait poster with a 2:3 frame; the
-# same clipped bounds contain the autoplay trailer, which uses Media3 ZOOM.
+# The packaged Nexvibe detail hero uses a slightly different source shape than upstream.
+# On phones the portrait poster is the base artwork; tablets retain the wide backdrop.
 detail_hero = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt"
 patch(
     detail_hero,
-    "                    val imageUrl = meta.background ?: meta.poster\n",
+    "                    val imageUrl = meta.background?.takeIf { it.isNotBlank() && !failed } ?: meta.poster\n",
     """                    val imageUrl = if (isTablet) {
-                        meta.background?.takeIf { it.isNotBlank() } ?: meta.poster
+                        meta.background?.takeIf { it.isNotBlank() && !failed } ?: meta.poster
                     } else {
-                        meta.poster?.takeIf { it.isNotBlank() } ?: meta.background
+                        meta.poster?.takeIf { it.isNotBlank() && !failed } ?: meta.background
                     }
 """,
     "phone detail hero portrait artwork",
 )
-patch(
-    detail_hero,
-    """private fun detailHeroHeight(maxWidth: Dp, isTablet: Boolean): Dp =
-    if (!isTablet) {
-        (maxWidth * 1.33f).coerceIn(420.dp, 760.dp)
-    } else {
-""",
-    """private fun detailHeroHeight(maxWidth: Dp, isTablet: Boolean): Dp =
-    if (!isTablet) {
-        // Match the 0.68 portrait poster ratio used by movie and series cards.
-        (maxWidth * (1f / 0.68f)).coerceIn(460.dp, 800.dp)
-    } else {
-""",
-    "phone detail hero exact poster ratio",
-)
-
-# Person profile images are a real poster surface, not a 140dp circular avatar.
-person_screen = "composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/PersonDetailScreen.kt"
-patch(
-    person_screen,
-    "import androidx.compose.foundation.layout.Arrangement\n",
-    "import androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.layout.aspectRatio\n",
-    "person poster aspect ratio import",
-)
-patch(
-    person_screen,
-    "    val avatarSize = lerp(140.dp, 72.dp, collapseProgress)\n",
-    "    val posterWidth = lerp(232.dp, 156.dp, collapseProgress)\n",
-    "person hero poster width",
-)
-patch(
-    person_screen,
-    """                .then(avatarSharedElementModifier)
-                .size(avatarSize)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-""",
-    """                .then(avatarSharedElementModifier)
-                .width(posterWidth)
-                .aspectRatio(0.68f)
-                .clip(RoundedCornerShape(22.dp))
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.40f),
-                    RoundedCornerShape(22.dp),
-                )
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-""",
-    "person hero full poster frame",
-)
-patch(
-    person_screen,
-    """                                .then(avatarSharedElementModifier)
-                                .size(140.dp)
-                                .skeleton(CircleShape),
-""",
-    """                                .then(avatarSharedElementModifier)
-                                .width(232.dp)
-                                .aspectRatio(0.68f)
-                                .clip(RoundedCornerShape(22.dp))
-                                .skeleton(RoundedCornerShape(22.dp)),
-""",
-    "person loading poster frame",
-)
-
-# The wide-layout identity sidebar and its skeleton must use the same image frame.
-patch(
-    person_screen,
-    """        Box(
-            modifier = Modifier.size(162.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.14f)),
-            )
-            Box(
-                modifier = Modifier
-                    .then(avatarSharedElementModifier)
-                    .size(148.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.40f), CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-""",
-    """        Box(
-            modifier = Modifier
-                .width(220.dp)
-                .aspectRatio(0.68f),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(accentColor.copy(alpha = 0.14f)),
-            )
-            Box(
-                modifier = Modifier
-                    .then(avatarSharedElementModifier)
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.40f), RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-""",
-    "wide person identity poster frame",
-)
-patch(
-    person_screen,
-    """            Box(
-                modifier = Modifier.size(162.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                )
-                Box(
-                    modifier = Modifier
-                        .then(avatarSharedElementModifier)
-                        .size(148.dp)
-                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.40f), CircleShape)
-                        .skeleton(CircleShape),
-""",
-    """            Box(
-                modifier = Modifier
-                    .width(220.dp)
-                    .aspectRatio(0.68f),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                )
-                Box(
-                    modifier = Modifier
-                        .then(avatarSharedElementModifier)
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(22.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.40f), RoundedCornerShape(22.dp))
-                        .skeleton(RoundedCornerShape(22.dp)),
-""",
-    "wide person loading poster frame",
-)
-
-# TMDB's supported portrait profile size is h632; w500 is not a profile size.
-# Use that source size for the actor page and all cast/crew profile images.
-tmdb_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/tmdb/TmdbMetadataService.kt"
-if not tmdb_path.is_file():
-    raise SystemExit("Poster/related overlay: missing TmdbMetadataService.kt for profile image upgrade.")
-tmdb_source = tmdb_path.read_text()
-profile_replacements = (
-    ('buildImageUrl(person.profilePath, "w500")', 'buildImageUrl(person.profilePath, "h632")'),
-    ('buildImageUrl(creator.profilePath, "w500")', 'buildImageUrl(creator.profilePath, "h632")'),
-    ('buildImageUrl(crew.profilePath, "w500")', 'buildImageUrl(crew.profilePath, "h632")'),
-    ('buildImageUrl(castMember.profilePath, "w500")', 'buildImageUrl(castMember.profilePath, "h632")'),
-)
-changed_profile_images = 0
-for old_url, new_url in profile_replacements:
-    changed_profile_images += tmdb_source.count(old_url)
-    tmdb_source = tmdb_source.replace(old_url, new_url)
-if changed_profile_images < 2:
-    raise SystemExit(
-        "Poster/related overlay: expected actor and cast profile image URLs to upgrade, "
-        f"found {changed_profile_images}."
-    )
-tmdb_path.write_text(tmdb_source)
 
 # A custom catalog ID may not be an IMDb or TMDB ID. Resolve recommendations by
 # title + release year as a second path, then fall back to TMDB's similar endpoint.
