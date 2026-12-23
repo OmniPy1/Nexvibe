@@ -55,9 +55,9 @@ replace_once(
 preferences = "composeApp/src/androidMain/kotlin/com/nexvibe/app/SetupPreferences.android.kt"
 replace_once(
     preferences,
-    '''    actual fun step(profile: Int) = prefs.getInt(stepKey(profile) + "_step", 0)
+    '''    actual fun step(profile: Int) = prefs.getInt(key(profile) + "_step", 0)
     actual fun saveStep(profile: Int, value: Int) {
-        prefs.edit().putInt(stepKey(profile) + "_step", value).apply()
+        prefs.edit().putInt(key(profile) + "_step", value).apply()
     }''',
     '''    private fun stepKey(profile: Int) = ProfileScopedKey.of("setup_v5", profile)
     actual fun step(profile: Int): Int {
@@ -84,7 +84,6 @@ replace_once(
     }''',
     "setup progress migration",
 )
-
 replace_once(
     preferences,
     '''    actual fun close(profile: Int, finished: Boolean) {
@@ -102,7 +101,6 @@ replace_once(
     }''',
     "preserve setup completion while clearing migrated progress",
 )
-);
 
 home = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeCatalogSection.kt"
 replace_once(
