@@ -13,6 +13,13 @@ Baseline: **Nexvibe Android 4.0.6**. This audit is intended to prevent duplicati
 - Crash-report settings and Sentry integration, plus focused Usenet diagnostics, but not a recoverable startup Safe Mode or a single exportable diagnostic bundle.
 - Watch parties, player recovery behavior, playback telemetry, and a full native media-server subsystem.
 
+## Kids Mode implementation in this branch
+
+- Kids Mode can only be changed after the active profile PIN is verified. Profiles without a PIN cannot enable or disable it.
+- A strict allow-list permits all-ages and children's ratings; an optional switch allows PG/TV-PG. Unknown or missing ratings fail closed.
+- Adult add-ons are excluded from Home definitions while Kids Mode is active; Home/hero results are filtered; detail pages and the final player entry point independently enforce the same policy.
+- Search/catalog rows may still display metadata supplied by providers, but opening an over-limit or unrated title is blocked at Details and again at playback. Device-level testing is still required before general release.
+
 ## Download-selector enhancement in this change
 
 A visible download icon is added directly to eligible stream cards in the mobile and tablet source selector. It invokes the same queue path as the existing long-press action, including server preparation and supported debrid resolution. Existing pause/resume/retry and download-library behavior remain intact.
