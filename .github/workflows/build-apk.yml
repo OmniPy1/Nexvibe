@@ -302,6 +302,46 @@ jobs:
                   matches.append(str(relative))
           print("Captured player surface sources:", *matches, sep="\\n  ")
           PY
+          python3 - "$PROJECT_DIR" "$RUNNER_TEMP/nexvibe-source-review.zip" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          project, destination = Path(sys.argv[1]), Path(sys.argv[2])
+          roots = [
+              project / "composeApp/src/commonMain/kotlin",
+              project / "composeApp/src/androidMain/kotlin",
+              project / "composeApp/src/commonMain/resources",
+              project / "composeApp/src/androidMain/res",
+              project / "composeApp/src/androidMain/AndroidManifest.xml",
+              project / "composeApp/build.gradle.kts",
+              project / "build.gradle.kts",
+              project / "settings.gradle.kts",
+              project / "gradle/libs.versions.toml",
+              project / "gradle.properties",
+          ]
+          count = 0
+          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for root in roots:
+                  if root.is_file():
+                      archive.write(root, root.relative_to(project))
+                      count += 1
+                  elif root.is_dir():
+                      for file in root.rglob("*"):
+                          if not file.is_file() or any(part in {"build", ".gradle", ".kotlin"} for part in file.parts):
+                              continue
+                          archive.write(file, file.relative_to(project))
+                          count += 1
+          if count < 100:
+              raise SystemExit(f"Source review archive unexpectedly small: {count} files")
+          print(f"Created full assembled source review: {count} files, {destination.stat().st_size} bytes")
+          PY
+      - name: Upload assembled Nexvibe source for feature audit
+        if: steps.source.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nexvibe-assembled-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nexvibe-source-review.zip
+          retention-days: 3
+          if-no-files-found: error
       - name: Upload applied Liquid Glass source snapshot
         if: steps.source.outputs.selected == 'true'
         uses: actions/upload-artifact@v7
