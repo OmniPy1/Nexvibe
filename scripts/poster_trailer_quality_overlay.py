@@ -12,6 +12,9 @@ def patch(rel, old, new, label):
     if not path.is_file():
         raise SystemExit(f"Poster/trailer overlay: missing {rel}")
     source = path.read_text()
+    # The pinned source archive already ships maxres-first thumbnails with an hq fallback.
+    if rel.endswith("DetailTrailersSection.kt") and "highQualityYouTubeThumbnailFailed" in source:
+        return
     if new in source:
         return
     if source.count(old) != 1:
