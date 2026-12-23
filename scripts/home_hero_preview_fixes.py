@@ -180,5 +180,63 @@ patch(
 """,
     "remove second hero trailer zoom transform",
 )
+
+# Keep Liquid Glass controls in the dedicated Theme Studio only. The old inline switch
+# applies immediately and bypasses the preview/Apply workflow.
+appearance_source = appearance.read_text()
+legacy_start = appearance_source.find(
+    "    item {\\n        val glassPreferences by ThemeSettingsRepository.liquidGlassPreferences.collectAsStateWithLifecycle()\\n"
+)
+legacy_end_anchor = "    item {\\n        var showLanguageSheet by remember { mutableStateOf(false) }\\n"
+if legacy_start >= 0:
+    legacy_end = appearance_source.find(legacy_end_anchor, legacy_start)
+    if legacy_end < 0:
+        raise SystemExit("Home hero / preview fixes: cannot find the Appearance section after legacy Liquid Glass controls")
+    appearance.write_text(appearance_source[:legacy_start] + appearance_source[legacy_end:])
+
+# Persist before publishing the new Compose state so an app recreation cannot lose the switch.
+storage = root / "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.android.kt"
+patch(
+    storage,
+    """    actual fun saveLiquidGlassPreferences(value: String) {
+        preferences
+            ?.edit()
+            ?.putString(ProfileScopedKey.of(liquidGlassPreferencesKey), value)
+            ?.apply()
+    }
+""",
+    """    actual fun saveLiquidGlassPreferences(value: String) {
+        // This preference changes the root theme. Commit before the UI transition so an
+        // activity/process recreation cannot bring the app back in Classic mode.
+        preferences
+            ?.edit()
+            ?.putString(ProfileScopedKey.of(liquidGlassPreferencesKey), value)
+            ?.commit()
+    }
+""",
+    "durable Liquid Glass preference write",
+)
+repository = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsRepository.kt"
+patch(
+    repository,
+    """        _liquidGlassPreferences.value = normalized
+        ThemeSettingsStorage.saveLiquidGlassPreferences(normalized.encode())
+""",
+    """        ThemeSettingsStorage.saveLiquidGlassPreferences(normalized.encode())
+        _liquidGlassPreferences.value = normalized
+""",
+    "persist before applying Liquid Glass root state",
+)
+
+# Avoid a device-specific RuntimeShader/RenderEffect failure when the theme is first enabled.
+# Haze's existing blur/tint path remains active and is the safe fallback on every Android version.
+glass_bar = root / "composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarSurface.kt"
+patch(
+    glass_bar,
+    "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hazeState?.blurEnabled == true && glowStrength > 0f)",
+    "if (false && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hazeState?.blurEnabled == true && glowStrength > 0f)",
+    "guard RuntimeShader glass-bar path",
+)
+
 print("Portrait poster restored on phones; duplicate fade removed; autoplay trailers now fit their true aspect ratio.")
 # Rebuild trigger: validate the corrected trailer fit behavior against source checks.
