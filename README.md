@@ -15,6 +15,6 @@ The `nexvibe-deps/arm64-1.zip` and `nexvibe-deps/arm64-2.zip` archives contain t
 
 The `.github/workflows/build-apk.yml` workflow builds from the pinned 4.0.6 archive, overlays reviewed repository source changes, runs the project checks, and validates APK package/version/signature metadata. Ordinary pushes build and test but do not publish. A release is published only from a version tag or an explicit workflow run with publishing enabled.
 
-## Provider integrations
+## MovieBoxPro
 
-MovieBoxPro is not included. Nexvibe's home feed, native search, details, and player remain focused on supported providers and built-in catalogs.
+MovieBoxPro is integrated as a website-backed viewer and official-site handoff. MovieBoxPro itself retains control of account sign-in, VIP entitlement, catalog access, and playback. Nexvibe does not scrape private APIs, extract browser tokens, or bypass subscription or DRM controls. See `docs/integrations/movieboxpro.md`.
