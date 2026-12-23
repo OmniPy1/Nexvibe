@@ -906,7 +906,8 @@ patch(
 # stay present in every assembled release source.
 verifier = ROOT / "scripts/verify_android_source.py"
 verifier_source = verifier.read_text()
-video_check = """require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
+video_check = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
+require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
 """
 if video_check not in verifier_source:
     marker = 'print("PASS 72 distinct WebP images, four new cinema categories, preview cover, source probes, cast and channel cards")'
