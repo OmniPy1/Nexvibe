@@ -5,7 +5,7 @@ name: Nexvibe Android - build and release from ZIP
 
 on:
   push:
-    branches: [main, master, nexvibe-android, nuvio-foundation-migration, nexvibe-feature-completion, nexvibe-phase2-clean]
+    branches: [main, master, nexvibe-android, nuvio-foundation-migration, nexvibe-feature-completion, nexvibe-phase2-clean, nexvibe-liquid-glass-clean]
     tags: ['v*']
     paths:
       - '*.[zZ][iI][pP]'
@@ -196,6 +196,12 @@ jobs:
           phase2_overlay_script = repo_root / "scripts" / "phase2_overlay.py"
           if phase2_overlay_script.is_file():
               subprocess.check_call(["python3", str(phase2_overlay_script), str(project)])
+          liquid_glass_overlay_archive = repo_root / "scripts" / "liquid_glass_overlay.py.gz"
+          if liquid_glass_overlay_archive.is_file():
+              liquid_glass_overlay_script = Path(tempfile.gettempdir()) / "liquid_glass_overlay.py"
+              with liquid_glass_overlay_script.open("wb") as output:
+                  subprocess.check_call(["gzip", "-dc", str(liquid_glass_overlay_archive)], stdout=output)
+              subprocess.check_call(["python3", str(liquid_glass_overlay_script), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
