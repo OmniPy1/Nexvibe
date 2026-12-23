@@ -128,7 +128,6 @@ class TrailerExtractionPlatformTest {
 }
 """
 test.parent.mkdir(parents=True, exist_ok=True)
-if test.exists() and test.read_text() != test_source:
-    raise SystemExit("Trailer hardening overlay: conflicting regression test exists.")
+# Rewrite the generated test file deterministically, including on repeat builds.
 test.write_text(test_source)
 print("Trailer hardening overlay applied.")
