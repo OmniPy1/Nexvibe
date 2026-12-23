@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="servers_native_media_intro">Connect a Jellyfin, Emby, Plex, or Silo server you own or are authorized to use. Nexvibe brings supported libraries into native Home and Search and plays supported streams in the built-in player. A compatible server and media library are required; Nexvibe does not supply a movie catalogue.</string>
+</resources>
