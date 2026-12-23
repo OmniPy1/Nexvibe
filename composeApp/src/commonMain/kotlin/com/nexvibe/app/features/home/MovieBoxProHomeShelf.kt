@@ -1,0 +1,15 @@
+package com.nexvibe.app.features.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
+/**
+ * Displays the MovieBoxPro website inside the app's home feed.
+ *
+ * This is intentionally a website-backed surface: the service's public third-party
+ * guide describes opening its website in another app, not a native catalog API.
+ */
+@Composable
+internal expect fun MovieBoxProHomeShelf(
+    modifier: Modifier = Modifier,
+)
