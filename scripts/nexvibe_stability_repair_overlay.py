@@ -301,4 +301,13 @@ patch(
     "profile test local backend reset",
 )
 
+# A false player-engine preference is intentionally omitted from storage until the
+# viewer changes it. Test the effective default rather than requiring a redundant key.
+patch(
+    "composeApp/src/androidHostTest/kotlin/com/nexvibe/app/features/settings/SettingsPagesTest.kt",
+    "        assertEquals(false, PlayerSettingsStorage.loadAutoSwitchPlaybackEngineOnError())\n",
+    "        assertFalse(PlayerSettingsStorage.loadAutoSwitchPlaybackEngineOnError() ?: false)\n",
+    "implicit default for disabled engine auto-switch",
+)
+
 print("Applied Nexvibe stability repairs: Infuse callbacks, external-player chooser, hero semantics/layout, updater, safe autoplay defaults, poster navigation, branding and isolated local-backend test support.")
