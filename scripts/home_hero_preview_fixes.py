@@ -75,29 +75,11 @@ patch(
     "Classic preview appearance",
 )
 
-preview_frame = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/PreviewFrame.kt"
-patch(
-    preview_frame,
-    "object PreviewFrame {\n",
-    """object PreviewFrame {
-    // Fit a decoded landscape frame inside the portrait hero without cropping.
-    fun fit(view: Float, video: Float, xBand: Float = 0f, yBand: Float = 0f): Pair<Float, Float> {
-        if (!view.isFinite() || !video.isFinite() || view <= 0f || video <= 0f) return 1f to 1f
-        val scale = minOf(
-            view / (video * (1f - 2f * xBand.coerceIn(0f, 0.2f))),
-            1f / (1f - 2f * yBand.coerceIn(0f, 0.2f)),
-        )
-        return (scale * video / view) to scale
-    }
-\n""",
-    "non-cropping preview fit transform",
-)
-
 verifier = root / "scripts/verify_android_source.py"
 patch(
     verifier,
-    'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "PreviewFrame.cover" in hero and "view.reveal()" in hero,"Preview cover")',
     'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "PreviewFrame.fit" in hero and "RESIZE_MODE_FIT" in hero and "view.reveal()" in hero,"Preview aspect fit")',
+    'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "RESIZE_MODE_FIT" in hero and "textureTransform.reset()" in hero and "view.reveal()" in hero,"Preview aspect fit")',
     "preview aspect-fit verification rule",
 )
 
@@ -189,14 +171,10 @@ patch(
     }
 """,
     """    private fun updateTextureTransform() {
-        if (!revealed || width <= 0 || height <= 0 || textureView.width <= 0 || textureView.height <= 0) return
-        val (sx, sy) = com.nexvibe.app.features.trailer.PreviewFrame.fit(
-            width.toFloat() / height,
-            videoAspectRatio,
-        )
-        val tw = textureView.width.toFloat()
-        val th = textureView.height.toFloat()
-        textureTransform.setScale(sx * width / tw, sy * height / th, tw / 2f, th / 2f)
+        if (!revealed || textureView.width <= 0 || textureView.height <= 0) return
+        // RESIZE_MODE_FIT already measures the TextureView at the decoded video ratio.
+        // Reset any previous matrix instead of applying a second crop or stretch.
+        textureTransform.reset()
         textureView.setTransform(textureTransform)
     }
 """,
