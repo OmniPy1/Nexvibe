@@ -1074,3 +1074,168 @@ if person_check not in person_verify_source:
     person_verifier.write_text(person_verify_source)
 
 print("Person profile repair: full-width 2:3 poster hero, saveable stable image selection, Coil crossfade and bounded fallback.")
+
+
+# High-resolution actor image cache and stable source selection.
+# TMDB documents original, h632 and w185 as profile sizes. Try original first,
+# then use h632 and w185 as bounded fallbacks.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastAddons.kt",
+    """    val image = pathImage("h632")
+""",
+    """    val image = pathImage("original")
+""",
+    "prefer original-resolution TMDB actor artwork",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastMerge.kt",
+    """        listOf("/original/", "/h632/").any(path::contains) -> 22
+""",
+    """        "/original/" in path -> 26
+        "/h632/" in path -> 22
+""",
+    "rank original actor artwork above h632",
+)
+
+person = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt"
+patch(
+    person,
+    """import coil3.compose.AsyncImage
+""",
+    """import coil3.SingletonImageLoader
+import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+""",
+    "shared Coil image cache imports",
+)
+patch(
+    person,
+    """    val art=remember(profile.photo,initialProfilePhoto,suppliers.map { it.photo }) {
+        (listOf(profile.photo)+suppliers.map { it.photo }+listOfNotNull(initialProfilePhoto))
+            .filterNotNull().distinct().sortedByDescending { it.artQuality() }
+    }
+""",
+    """    val art=remember(profile.photo,initialProfilePhoto,suppliers.map { it.photo }) {
+        (listOf(profile.photo)+suppliers.map { it.photo }+listOfNotNull(initialProfilePhoto))
+            .filterNotNull()
+            .flatMap(::profileImageCandidates)
+            .distinct()
+            .sortedByDescending { it.artQuality() }
+    }
+""",
+    "expand each TMDB profile into original and safe fallback sizes",
+)
+patch(
+    person,
+    """@Composable
+private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier: Modifier) {
+    val platformContext = coil3.compose.LocalPlatformContext.current
+    var failedPhotos by rememberSaveable(name) { mutableStateOf(emptySet<String>()) }
+    var selectedPhoto by rememberSaveable(name) { mutableStateOf<String?>(art.firstOrNull()) }
+    LaunchedEffect(art, selectedPhoto, failedPhotos) {
+        if (selectedPhoto == null || selectedPhoto !in art || selectedPhoto in failedPhotos) {
+            selectedPhoto = art.firstOrNull { it !in failedPhotos }
+        }
+    }
+    val photo = selectedPhoto
+    val request = remember(photo, platformContext) {
+        photo?.let {
+            coil3.request.ImageRequest.Builder(platformContext)
+                .data(it)
+                .crossfade(220)
+                .build()
+        }
+    }
+""",
+    """private fun profileImageCandidates(url: String): List<String> {
+    val cleanUrl = url.substringBefore('?')
+    val match = Regex(
+        "^https://image\\\\.tmdb\\\\.org/t/p/(?:w[0-9]+|h[0-9]+|original)(/.*)$",
+    ).matchEntire(cleanUrl) ?: return listOf(url)
+    val path = match.groupValues[1]
+    return listOf(
+        "https://image.tmdb.org/t/p/original$path",
+        "https://image.tmdb.org/t/p/h632$path",
+        "https://image.tmdb.org/t/p/w185$path",
+    )
+}
+
+@Composable
+private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier: Modifier) {
+    val platformContext = coil3.compose.LocalPlatformContext.current
+    // Use Coil's app-wide singleton: one memory cache, one disk cache, no per-screen loaders.
+    val imageLoader = remember(platformContext) { SingletonImageLoader.get(platformContext) }
+    var failedPhotos by rememberSaveable(name) { mutableStateOf(emptySet<String>()) }
+    var selectedPhoto by rememberSaveable(name) { mutableStateOf<String?>(art.firstOrNull()) }
+
+    // Keep the currently displayed valid source while provider results stream in.
+    // Only choose a new URL before the first image or after a real image failure.
+    LaunchedEffect(art, failedPhotos) {
+        if (selectedPhoto == null || selectedPhoto in failedPhotos) {
+            selectedPhoto = art.firstOrNull { it !in failedPhotos }
+        }
+    }
+
+    // Warm the best source and its fallbacks into the shared on-disk cache.
+    // Preloading is disk-only so it does not retain several full-size bitmaps in RAM.
+    LaunchedEffect(art, imageLoader) {
+        art.take(4).forEach { candidate ->
+            val preload = ImageRequest.Builder(platformContext)
+                .data(candidate)
+                .diskCacheKey(candidate)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .networkCachePolicy(CachePolicy.ENABLED)
+                .memoryCachePolicy(CachePolicy.DISABLED)
+                .build()
+            imageLoader.enqueue(preload)
+        }
+    }
+
+    val photo = selectedPhoto
+    val request = remember(photo, platformContext) {
+        photo?.let {
+            ImageRequest.Builder(platformContext)
+                .data(it)
+                .diskCacheKey(it)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .networkCachePolicy(CachePolicy.ENABLED)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .crossfade(220)
+                .build()
+        }
+    }
+""",
+    "stable portrait URL selection and shared persistent image cache",
+)
+patch(
+    person,
+    """                model = request,
+                contentDescription = name,
+""",
+    """                model = request,
+                imageLoader = imageLoader,
+                contentDescription = name,
+""",
+    "use shared Coil image loader for actor portrait",
+)
+
+# Release verifier protects full-width 2:3 geometry, stable selected URLs,
+# one shared Coil loader, disk caching, prefetching and original-size fallback.
+verifier = ROOT / "scripts/verify_android_source.py"
+verifier_source = verifier.read_text()
+person_check = """person_screen = sources[common/"features/details/PersonDetailScreen.kt"]
+require("Portrait(art,personName,shared,Modifier.fillMaxWidth())" in person_screen and "modifier.aspectRatio(2f/3f)" in person_screen and "rememberSaveable(name)" in person_screen and "SingletonImageLoader.get(platformContext)" in person_screen and "diskCacheKey(candidate)" in person_screen and "CachePolicy.DISABLED" in person_screen and "imageLoader = imageLoader" in person_screen and "profileImageCandidates" in person_screen, "Full-width stable cached person poster")
+"""
+old_person_check = """person_screen = sources[common/"features/details/PersonDetailScreen.kt"]
+require("Portrait(art,personName,shared,Modifier.fillMaxWidth())" in person_screen and "modifier.aspectRatio(2f/3f)" in person_screen and "rememberSaveable(name)" in person_screen and ".crossfade(220)" in person_screen, "Full-width stable person poster")
+"""
+if old_person_check in verifier_source:
+    verifier_source = verifier_source.replace(old_person_check, person_check, 1)
+elif person_check not in verifier_source:
+    marker = 'print("PASS 72 distinct WebP images, four new cinema categories, preview cover, source probes, cast and channel cards")'
+    if verifier_source.count(marker) != 1:
+        raise SystemExit("Person image cache: cannot locate source verifier summary.")
+    verifier_source = verifier_source.replace(marker, person_check + marker, 1)
+verifier.write_text(verifier_source)
+print("Person image pipeline now uses original TMDB profiles, shared Coil disk/memory cache, disk preloading, stable selection and graceful size fallbacks.")
