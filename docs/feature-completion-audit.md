@@ -13,6 +13,12 @@ Baseline: **Nexvibe Android 4.0.6**. This audit is intended to prevent duplicati
 - Crash-report settings and Sentry integration, plus focused Usenet diagnostics, but not a recoverable startup Safe Mode or a single exportable diagnostic bundle.
 - Watch parties, player recovery behavior, playback telemetry, and a full native media-server subsystem.
 
+## Phase-two refinements
+
+- A session-only Source Health panel summarizes playback success/failure counts and average startup time per hostname. It stores no stream paths, query parameters, credentials, cookies or tokens and can be cleared by profile.
+- Episode-release alerts have a configurable per-profile delivery hour (6 AM–11 PM local time), saved locally and included in profile settings sync. Existing profiles default to 9 AM.
+- Android TV launchers can discover the app through the optional Leanback launcher category while touchscreen remains optional. Full D-pad navigation and phone remote pairing still require device-level validation.
+
 ## Download-selector enhancement in this change
 
 A visible download icon is added directly to eligible stream cards in the mobile and tablet source selector. It invokes the same queue path as the existing long-press action, including server preparation and supported debrid resolution. Existing pause/resume/retry and download-library behavior remain intact.
