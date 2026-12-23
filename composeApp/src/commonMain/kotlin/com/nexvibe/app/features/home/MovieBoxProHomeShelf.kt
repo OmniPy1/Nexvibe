@@ -13,3 +13,5 @@ import androidx.compose.ui.Modifier
 internal expect fun MovieBoxProHomeShelf(
     modifier: Modifier = Modifier,
 )
+
+// Build trigger: keep this source overlay covered by the Android CI pipeline.
