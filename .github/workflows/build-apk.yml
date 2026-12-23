@@ -247,6 +247,12 @@ jobs:
             fi
           done
           gzip -dc scripts/liquid_glass_overlay.py.gz > "$out/liquid_glass_overlay.py"
+          for file in scripts/verify_android_source.py scripts/verify_project.py; do
+            if [[ -f "$PROJECT_DIR/$file" ]]; then
+              mkdir -p "$out/$(dirname "$file")"
+              cp "$PROJECT_DIR/$file" "$out/$file"
+            fi
+          done
           python3 - "$PROJECT_DIR" "$out" <<'PY'
           import shutil
           import sys
