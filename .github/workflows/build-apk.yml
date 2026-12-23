@@ -100,14 +100,14 @@ jobs:
                       and before != "0"*40 and subprocess.call(["git","cat-file","-e",before]) == 0):
                   changed = git("diff","--name-only","--diff-filter=ACMRT","-z",before,"HEAD").decode().split("\0")
                   if not any(candidate(n) or n.startswith(("app/","androidApp/","composeApp/","native/","gradle/","scripts/"))
-                             or n in ("gradle.properties","gradlew") or re.fullmatch(r"[^/]+\.gradle(?:\.kts)?",n)
+                             or n in ("gradle.properties","gradlew",".github/workflows/build-apk.yml") or re.fullmatch(r"[^/]+\.gradle(?:\.kts)?",n)
                              for n in changed):
                       print("No new source in this push. Skipping an older build.")
                       return False
                   added = [n for n in names if n in changed]
                   overlay_changed = any(
                       n.startswith(("app/", "androidApp/", "composeApp/", "native/", "gradle/", "scripts/"))
-                      or n in ("gradle.properties", "gradlew")
+                      or n in ("gradle.properties", "gradlew", ".github/workflows/build-apk.yml")
                       or (n.endswith((".gradle", ".gradle.kts")) and "/" not in n)
                       for n in changed
                   )
