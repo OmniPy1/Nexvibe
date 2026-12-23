@@ -529,7 +529,7 @@ internal object PosterOpenMotion {
     }
 }
 '''.lstrip()
-motion_path.writeText(motion_source, encoding="utf-8")
+motion_path.write_text(motion_source, encoding="utf-8")
 
 # Persist the incoming request for the lifetime of its route entry. When the user
 # backs out during the blank interval the request is cancelled, but must not make
