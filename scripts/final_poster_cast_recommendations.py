@@ -331,6 +331,23 @@ patch(repository,
 ''',
 "bounded cancellation-safe TMDB recommendation fetch")
 
+# Re-run enrichment when Simkl is the selected and authenticated recommendation provider.
+# The prior predicate only considered Trakt/TMDB, so Simkl could be skipped when TMDB was enabled.
+patch(repository,
+'''        return shouldUseTraktMoreLikeThis(
+            isAuthenticated = isTraktAuthenticated,
+            source = trackingSettings.moreLikeThisSource,
+        ) || !tmdbSettings.enabled || !tmdbSettings.useMoreLikeThis || meta.moreLikeThis.isEmpty() || meta.moreLikeThisSource == null && meta.moreLikeThis.isNotEmpty()
+''',
+'''        return shouldUseSimklMoreLikeThis(trackingSettings.moreLikeThisSource) &&
+            supportsMoreLikeThis(meta, meta.type) ||
+            shouldUseTraktMoreLikeThis(
+                isAuthenticated = isTraktAuthenticated,
+                source = trackingSettings.moreLikeThisSource,
+            ) || !tmdbSettings.enabled || !tmdbSettings.useMoreLikeThis || meta.moreLikeThis.isEmpty() || meta.moreLikeThisSource == null && meta.moreLikeThis.isNotEmpty()
+''',
+"Simkl recommendation enrichment trigger")
+
 # Cast carousel: use real tall portrait cards rather than small circular avatars.
 cast = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailCastSection.kt"
 patch(cast,
