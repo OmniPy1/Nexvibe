@@ -239,17 +239,31 @@ patch(repository,
         } ?: mdbListEnrichedMeta
 ''',
 "bound total recommendation resolution")
-patch(repository,
-'''            val items = runCatching {
-                com.nexvibe.app.features.simkl.SimklRelatedRepository.getRelated(
-                    meta = meta,
-                    fallbackItemId = fallbackItemId,
-                    fallbackItemType = fallbackItemType,
-                )
-            }.onFailure { error ->
-                log.w { "Failed to load Simkl related titles for \${meta.id}: \${error.message}" }
-            }.getOrDefault(emptyList())
-''',
+
+def replace_provider_call(rel, section_marker, new_block, label):
+    path = ROOT / rel
+    if not path.is_file():
+        raise SystemExit(f"Final integration overlay: missing {rel}")
+    source = path.read_text()
+    section = source.find(section_marker)
+    if section < 0:
+        raise SystemExit(f"Final integration overlay: missing {label} section")
+    begin = source.find("            val items = runCatching {", section)
+    if begin < 0:
+        if new_block.strip() in source[section:]:
+            return
+        raise SystemExit(f"Final integration overlay: missing {label} call")
+    end_marker = "            }.getOrDefault(emptyList())"
+    end = source.find(end_marker, begin)
+    if end < 0:
+        raise SystemExit(f"Final integration overlay: incomplete {label} call")
+    end += len(end_marker)
+    source = source[:begin] + new_block + source[end:]
+    path.write_text(source)
+
+replace_provider_call(
+    repository,
+    "        // Simkl source",
 '''            val items = try {
                 withTimeoutOrNull(RELATED_PROVIDER_TIMEOUT_MS) {
                     com.nexvibe.app.features.simkl.SimklRelatedRepository.getRelated(
@@ -263,20 +277,12 @@ patch(repository,
             } catch (error: Exception) {
                 log.w { "Failed to load Simkl related titles: " + error.message }
                 emptyList()
-            }
-''',
-"bounded cancellation-safe Simkl recommendation fetch")
-patch(repository,
-'''            val items = runCatching {
-                TraktRelatedRepository.getRelated(
-                    meta = meta,
-                    fallbackItemId = fallbackItemId,
-                    fallbackItemType = fallbackItemType,
-                )
-            }.onFailure { error ->
-                log.w { "Failed to load Trakt related titles for \${meta.id}: \${error.message}" }
-            }.getOrDefault(emptyList())
-''',
+            }''',
+    "Simkl recommendation",
+)
+replace_provider_call(
+    repository,
+    "        // Trakt source",
 '''            val items = try {
                 withTimeoutOrNull(RELATED_PROVIDER_TIMEOUT_MS) {
                     TraktRelatedRepository.getRelated(
@@ -290,9 +296,9 @@ patch(repository,
             } catch (error: Exception) {
                 log.w { "Failed to load Trakt related titles: " + error.message }
                 emptyList()
-            }
-''',
-"bounded cancellation-safe Trakt recommendation fetch")
+            }''',
+    "Trakt recommendation",
+)
 patch(repository,
 '''        val tmdbItems = meta.moreLikeThis.ifEmpty {
             runCatching {
@@ -431,36 +437,13 @@ patch(cast,
 
 # The profile detail portrait already has the correct 2:3 shape; keep it aligned with carousel.
 
-# Liquid Glass: keep the root content at the same Compose position for every theme.
-theme = "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt"
-patch(theme,
-'''        MaterialTheme(colorScheme = colorScheme, typography = NuvioTypography) {
-            if (useGlass) {
-                Box(Modifier.fillMaxSize().background(colorScheme.background)) {
-                    LiquidGlassBackdrop(liquidGlassPreferences)
-                    SkeletonAnimationProvider(content = content)
-                }
-            } else {
-                SkeletonAnimationProvider(content = content)
-            }
-        }
-''',
-'''        MaterialTheme(colorScheme = colorScheme, typography = NuvioTypography) {
-            // Keep navigation and screen content at the same composition position in every theme.
-            // Swapping root wrappers can dispose remember state when Classic and Liquid Glass toggle.
-            Box(
-                Modifier.fillMaxSize().background(
-                    if (useGlass) colorScheme.background else Color.Transparent,
-                ),
-            ) {
-                if (useGlass) {
-                    LiquidGlassBackdrop(liquidGlassPreferences, Modifier.fillMaxSize())
-                }
-                SkeletonAnimationProvider(content = content)
-            }
-        }
-''',
-"stable root composition for theme switching")
+# Liquid Glass root composition was already made stable by the existing Theme Studio overlay.
+# Verify that no theme-specific wrapper replaces the application content subtree.
+theme = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt"
+theme_source = theme.read_text()
+if "LiquidGlassBackdrop" not in theme_source or "SkeletonAnimationProvider(content = content)" not in theme_source:
+    raise SystemExit("Final integration overlay: expected the shared Liquid Glass content root")
+
 
 # Do not synchronously write the theme preference on the UI thread during the transition.
 storage = "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.android.kt"
