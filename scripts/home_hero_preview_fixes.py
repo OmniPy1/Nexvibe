@@ -173,3 +173,4 @@ patch(
     "remove second hero trailer zoom transform",
 )
 print("Portrait poster restored on phones; duplicate fade removed; autoplay trailers now fit their true aspect ratio.")
+# Rebuild trigger: validate the corrected trailer fit behavior against source checks.
