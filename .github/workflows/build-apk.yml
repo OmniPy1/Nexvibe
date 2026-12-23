@@ -36,6 +36,10 @@ on:
         type: string
         required: false
 
+concurrency:
+  group: nexvibe-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
