@@ -5,7 +5,7 @@ name: Nexvibe Android - build and release from ZIP
 
 on:
   push:
-    branches: [main, master, nexvibe-android, nuvio-foundation-migration]
+    branches: [main, master, nexvibe-android, nuvio-foundation-migration, nexvibe-feature-completion]
     tags: ['v*']
     paths:
       - '*.[zZ][iI][pP]'
@@ -17,6 +17,7 @@ on:
       - 'native/**'
       - 'gradle/**'
       - 'gradle.properties'
+      - '.github/workflows/build-apk.yml'
       - 'gradlew'
       - 'scripts/movieboxpro_overlay.py'
       - 'scripts/movieboxpro_home_overlay.py'
