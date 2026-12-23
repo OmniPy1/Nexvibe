@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep portrait phone artwork, clean hero fades, and fit autoplay trailers without cropping."""
+"""Keep portrait phone artwork, clean hero fades, and center-crop previews inside portrait frames."""
 from pathlib import Path
 import sys
 
@@ -94,7 +94,7 @@ verifier = root / "scripts/verify_android_source.py"
 patch(
     verifier,
     'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "PreviewFrame.cover" in hero and "view.reveal()" in hero,"Preview cover")',
-    'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "RESIZE_MODE_FIT" in hero and "textureTransform.reset()" in hero and "view.reveal()" in hero,"Preview aspect fit")',
+    'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "RESIZE_MODE_ZOOM" in hero and "textureTransform.reset()" in hero and "clipToBounds" in hero and "view.reveal()" in hero,"Portrait preview fill crop")',
     "preview aspect-fit verification rule",
 )
 
@@ -104,9 +104,9 @@ patch(
 player = root / "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt"
 patch(
     player,
-    "resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM",
     "resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT",
-    "hero trailer Media3 resize mode",
+    "resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM",
+    "hero trailer portrait fill-crop mode",
 )
 old_sampling = """    // Sample the untouched texture behind the poster. Commit the transform once,
     // before the fade. Never move the layout when padding changes between cuts.
@@ -139,8 +139,8 @@ old_sampling = """    // Sample the untouched texture behind the poster. Commit 
         latestOnReady.value()
     }
 """
-new_sampling = """    // Wait for Media3's aspect-fit viewport before revealing the first frame.
-    // Do not sample or crop the texture: landscape video remains landscape in the portrait hero.
+new_sampling = """    // Wait for Media3's portrait cover viewport before revealing the first frame.
+    // RESIZE_MODE_ZOOM fills the poster bounds and center-crops excess sides without stretching.
     LaunchedEffect(aspect, hasRenderedFirstFrame, playerContainer) {
         if (!hasRenderedFirstFrame || aspect <= 0f) return@LaunchedEffect
         val view = playerContainer ?: return@LaunchedEffect
@@ -187,8 +187,8 @@ patch(
 """,
     """    private fun updateTextureTransform() {
         if (!revealed || textureView.width <= 0 || textureView.height <= 0) return
-        // RESIZE_MODE_FIT already measures the TextureView at the decoded video ratio.
-        // Reset any previous matrix instead of applying a second crop or stretch.
+        // RESIZE_MODE_ZOOM performs the center crop inside the clipped poster viewport.
+        // Reset stale texture matrices so the decoded frame is never stretched or double-zoomed.
         textureTransform.reset()
         textureView.setTransform(textureTransform)
     }
@@ -253,6 +253,6 @@ patch(
     "guard RuntimeShader glass-bar path",
 )
 
-print("Portrait poster restored on phones; duplicate fade removed; autoplay trailers now fit their true aspect ratio.")
-# Rebuild trigger: validate the corrected trailer fit behavior against source checks.
-# Rebuild trigger: validate current Theme Studio and Media3 FIT changes with plugin-resolution retry.
+print("Portrait poster restored on phones; duplicate fade removed; autoplay trailers fill the poster viewport with a non-distorting center crop.")
+# Rebuild trigger: validate portrait trailer center-crop behavior against source checks.
+# Rebuild trigger: validate current Theme Studio and Media3 ZOOM changes with plugin-resolution retry.
