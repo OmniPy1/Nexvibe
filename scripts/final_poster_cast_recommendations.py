@@ -963,3 +963,114 @@ patch(
     "verify synchronized outgoing poster transition",
 )
 print("Poster navigation now uses one outgoing fade source, avoiding doubled screens during the hero morph.")
+
+
+# Person profile: make the portrait the same full-width 2:3 poster hero used by
+# movie/TV artwork. The previous 160dp phone width produced a small centered headshot.
+person = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt"
+patch(
+    person,
+    "Portrait(art,personName,shared,Modifier.width(160.dp))",
+    "Portrait(art,personName,shared,Modifier.fillMaxWidth())",
+    "full-width phone person poster",
+)
+patch(
+    person,
+    "Portrait(art,personName,shared,Modifier.width(220.dp))",
+    "Portrait(art,personName,shared,Modifier.width(320.dp))",
+    "large tablet person poster",
+)
+patch(
+    person,
+    "private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier: Modifier) {",
+    "private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier: Modifier) {",
+    "retain portrait signature",
+)
+
+# Keep the resolved portrait URL stable across theme recompositions and streaming
+# provider updates. A failed image advances to the next candidate, but a successful
+# URL is not silently replaced just because a higher-ranked provider arrives later.
+patch(
+    person,
+    """    var index by remember(art) { mutableIntStateOf(0) }
+    Box(modifier.aspectRatio(2f/3f).then(shared).clip(RoundedCornerShape(24.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant),contentAlignment=Alignment.Center) {
+        Text(name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() },
+            style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        art.getOrNull(index)?.let { photo ->
+            key(photo) { AsyncImage(photo,name,Modifier.matchParentSize(),alignment=Alignment.TopCenter,
+                contentScale=ContentScale.Crop,onError={ index++ }) }
+        }
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,Color.Black.copy(alpha=.34f)))))
+    }
+""",
+    """    val platformContext = coil3.compose.LocalPlatformContext.current
+    var failedPhotos by rememberSaveable(name) { mutableStateOf(emptySet<String>()) }
+    var selectedPhoto by rememberSaveable(name) { mutableStateOf<String?>(art.firstOrNull()) }
+    LaunchedEffect(art, selectedPhoto, failedPhotos) {
+        if (selectedPhoto == null || selectedPhoto !in art || selectedPhoto in failedPhotos) {
+            selectedPhoto = art.firstOrNull { it !in failedPhotos }
+        }
+    }
+    val photo = selectedPhoto
+    val request = remember(photo, platformContext) {
+        photo?.let {
+            coil3.request.ImageRequest.Builder(platformContext)
+                .data(it)
+                .crossfade(220)
+                .build()
+        }
+    }
+    Box(modifier.aspectRatio(2f/3f).then(shared).clip(RoundedCornerShape(24.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant),contentAlignment=Alignment.Center) {
+        Text(name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() },
+            style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if (photo != null && request != null) {
+            AsyncImage(
+                model = request,
+                contentDescription = name,
+                modifier = Modifier.matchParentSize(),
+                alignment = Alignment.TopCenter,
+                contentScale = ContentScale.Crop,
+                onError = {
+                    failedPhotos = failedPhotos + photo
+                    selectedPhoto = art.firstOrNull { it !in failedPhotos && it != photo }
+                },
+            )
+        }
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,Color.Black.copy(alpha=.34f)))))
+    }
+""",
+    "stable cached person poster image with safe fallback",
+)
+
+# The image list is sorted by source quality for initial selection, while the
+# saveable selected URL remains stable through theme changes and recompositions.
+patch(
+    person,
+    """    val art=remember(profile,suppliers) {
+        (listOf(profile.photo,initialProfilePhoto)+suppliers.map { it.photo }).filterNotNull().distinct()
+    }
+""",
+    """    val art=remember(profile.photo,initialProfilePhoto,suppliers.map { it.photo }) {
+        (listOf(profile.photo)+suppliers.map { it.photo }+listOfNotNull(initialProfilePhoto))
+            .filterNotNull().distinct().sortedByDescending { it.artQuality() }
+    }
+""",
+    "deterministic high-resolution person portrait candidates",
+)
+
+# Verify the final phone hero uses explicit width constraints and a stable request.
+person_verifier = ROOT / "scripts/verify_android_source.py"
+person_verify_source = person_verifier.read_text()
+person_check = """person_screen = sources[common/"features/details/PersonDetailScreen.kt"]
+require("Portrait(art,personName,shared,Modifier.fillMaxWidth())" in person_screen and "modifier.aspectRatio(2f/3f)" in person_screen and "rememberSaveable(name)" in person_screen and ".crossfade(220)" in person_screen, "Full-width stable person poster")
+"""
+if person_check not in person_verify_source:
+    marker = 'print("PASS 72 distinct WebP images, four new cinema categories, preview cover, source probes, cast and channel cards")'
+    if person_verify_source.count(marker) != 1:
+        raise SystemExit("Person portrait repair: cannot locate source verifier summary.")
+    person_verify_source = person_verify_source.replace(marker, person_check + marker, 1)
+    person_verifier.write_text(person_verify_source)
+
+print("Person profile repair: full-width 2:3 poster hero, saveable stable image selection, Coil crossfade and bounded fallback.")
