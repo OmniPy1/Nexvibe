@@ -1148,10 +1148,10 @@ private fun Portrait(art: List<String>, name: String, shared: Modifier, modifier
         }
     }
 """,
-    """private fun profileImageCandidates(url: String): List<String> {
+    """internal fun profileImageCandidates(url: String): List<String> {
     val cleanUrl = url.substringBefore('?')
     val match = Regex(
-        "^https://image\\\\.tmdb\\\\.org/t/p/(?:w[0-9]+|h[0-9]+|original)(/.*)$",
+        "^https://image[.]tmdb[.]org/t/p/(?:w[0-9]+|h[0-9]+|original)(/.*)$",
     ).matchEntire(cleanUrl) ?: return listOf(url)
     val path = match.groupValues[1]
     return listOf(
@@ -1239,3 +1239,32 @@ elif person_check not in verifier_source:
     verifier_source = verifier_source.replace(marker, person_check + marker, 1)
 verifier.write_text(verifier_source)
 print("Person image pipeline now uses original TMDB profiles, shared Coil disk/memory cache, disk preloading, stable selection and graceful size fallbacks.")
+
+# Test URL upgrade behavior independently from the network/image loader.
+person_test = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/details/PersonProfileImageCandidatesTest.kt"
+person_test.parent.mkdir(parents=True, exist_ok=True)
+person_test.write_text('''package com.nexvibe.app.features.details
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class PersonProfileImageCandidatesTest {
+    @Test
+    fun tmdbProfilePrefersOriginalAndKeepsKnownFallbackSizes() {
+        assertEquals(
+            listOf(
+                "https://image.tmdb.org/t/p/original/actor.jpg",
+                "https://image.tmdb.org/t/p/h632/actor.jpg",
+                "https://image.tmdb.org/t/p/w185/actor.jpg",
+            ),
+            profileImageCandidates("https://image.tmdb.org/t/p/h632/actor.jpg"),
+        )
+    }
+
+    @Test
+    fun nonTmdbProfileUrlsRemainUntouched() {
+        val url = "https://example.com/actor.jpg?size=large"
+        assertEquals(listOf(url), profileImageCandidates(url))
+    }
+}
+''')
