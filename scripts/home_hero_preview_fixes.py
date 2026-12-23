@@ -54,8 +54,8 @@ if duplicate_fade in source:
 appearance = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/AppearanceSettingsPage.kt"
 patch(
     appearance,
-    "import androidx.compose.foundation.verticalScroll\\n",
-    "import androidx.compose.foundation.verticalScroll\\nimport androidx.compose.foundation.isSystemInDarkTheme\\n",
+    "import androidx.compose.foundation.verticalScroll\n",
+    "import androidx.compose.foundation.verticalScroll\nimport androidx.compose.foundation.isSystemInDarkTheme\n",
     "system appearance preview import",
 )
 patch(
