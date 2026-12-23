@@ -78,7 +78,7 @@ patch(
 verifier = root / "scripts/verify_android_source.py"
 patch(
     verifier,
-    'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "PreviewFrame.fit" in hero and "RESIZE_MODE_FIT" in hero and "view.reveal()" in hero,"Preview aspect fit")',
+    'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "PreviewFrame.cover" in hero and "view.reveal()" in hero,"Preview cover")',
     'require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "RESIZE_MODE_FIT" in hero and "textureTransform.reset()" in hero and "view.reveal()" in hero,"Preview aspect fit")',
     "preview aspect-fit verification rule",
 )
