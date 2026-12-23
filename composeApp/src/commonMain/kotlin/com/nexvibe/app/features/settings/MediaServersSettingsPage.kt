@@ -58,6 +58,7 @@ internal fun LazyListScope.mediaServersSettingsContent(
             onServerClick()
         }
 
+        // Native provider flow only: no embedded website, WebView, or browser handoff.
         SettingsSection(
             title = "NATIVE MEDIA LIBRARIES",
             isTablet = isTablet,
