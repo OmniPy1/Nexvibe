@@ -494,12 +494,46 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Capture failing test reports and test sources
+        if: failure() && steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          python3 - "$PROJECT_DIR" "$RUNNER_TEMP/nexvibe-test-audit.zip" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          project, destination = Path(sys.argv[1]), Path(sys.argv[2])
+          roots = [
+              project / "composeApp/build/test-results/testAndroidHostTest",
+              project / "composeApp/build/reports/tests/testAndroidHostTest",
+              project / "composeApp/build/reports/tests/allTests",
+              project / "composeApp/src/commonTest",
+              project / "composeApp/src/androidHostTest",
+              project / "composeApp/src/androidFullHostTest",
+              project / "composeApp/src/androidUnitTest",
+              project / "composeApp/src/androidInstrumentedTest",
+          ]
+          count = 0
+          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for root in roots:
+                  if root.is_file():
+                      archive.write(root, root.relative_to(project))
+                      count += 1
+                  elif root.is_dir():
+                      for file in root.rglob("*"):
+                          if file.is_file() and not any(part in {"build", ".gradle", ".kotlin"} for part in file.parts):
+                              archive.write(file, file.relative_to(project))
+                              count += 1
+          print(f"Captured {count} test report/source files ({destination.stat().st_size} bytes)")
+          PY
+
       - name: Save failure logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: Nexvibe-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/diagnostics/*.log
+          path: |
+            ${{ runner.temp }}/diagnostics/*.log
+            ${{ runner.temp }}/nexvibe-test-audit.zip
           retention-days: 3
           if-no-files-found: ignore
     outputs:
