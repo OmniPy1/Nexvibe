@@ -206,6 +206,15 @@ jobs:
           liquid_glass_coverage = repo_root / "scripts" / "liquid_glass_surface_coverage.py"
           if liquid_glass_coverage.is_file():
               subprocess.check_call(["python3", str(liquid_glass_coverage), str(project)])
+          theme_studio_archive = repo_root / "scripts" / "theme_studio_runtime_fixes.py.gz"
+          if theme_studio_archive.is_file():
+              theme_studio_script = Path(tempfile.gettempdir()) / "theme_studio_runtime_fixes.py"
+              with theme_studio_script.open("wb") as output:
+                  subprocess.check_call(["gzip", "-dc", str(theme_studio_archive)], stdout=output)
+              subprocess.check_call(["python3", str(theme_studio_script), str(project)])
+          hero_preview_fixes = repo_root / "scripts" / "home_hero_preview_fixes.py"
+          if hero_preview_fixes.is_file():
+              subprocess.check_call(["python3", str(hero_preview_fixes), str(project)])
           hero_preview_fixes = repo_root / "scripts" / "home_hero_preview_fixes.py"
           if hero_preview_fixes.is_file():
               subprocess.check_call(["python3", str(hero_preview_fixes), str(project)])
