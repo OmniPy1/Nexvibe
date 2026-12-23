@@ -17,6 +17,7 @@ on:
       - 'native/**'
       - 'gradle/**'
       - 'gradle.properties'
+      - '.github/workflows/build-apk.yml'
       - 'gradlew'
       - '*.gradle*'
       - 'scripts/**'
