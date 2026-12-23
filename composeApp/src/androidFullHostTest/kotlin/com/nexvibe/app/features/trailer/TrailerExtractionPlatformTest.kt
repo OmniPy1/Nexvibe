@@ -22,6 +22,11 @@ class TrailerExtractionPlatformTest {
     }
 
     @Test
+    fun emptyTrailerBodyReturnsAnEmptyString() {
+        assertEquals("", readBoundedTrailerBody(ByteArray(0).inputStream()))
+    }
+
+    @Test
     fun boundedTrailerBodyRejectsResponsesBeyondTheConfiguredLimit() {
         val maxBytes = 32
         val input = ByteArray(maxBytes + 1) { 'x'.code.toByte() }.inputStream()
