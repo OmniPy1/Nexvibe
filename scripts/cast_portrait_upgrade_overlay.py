@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make Nexvibe person-detail portraits poster-sized and load the highest available image."""
+"""Make Nexvibe person-detail portraits poster-sized, HD-first, and fallback-safe."""
 from pathlib import Path
 import sys
 
