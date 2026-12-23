@@ -364,16 +364,19 @@ jobs:
               args+=("-Pnexvibe.versionName=$version.$GITHUB_RUN_NUMBER")
             fi
           fi
-          # Retry a dependency outage once, without retrying a compiler error.
+          # Retry repository outages and unresolved plugin markers once. Keep compiler errors fail-fast.
           for attempt in 1 2; do
             log="$RUNNER_TEMP/diagnostics/gradle-$attempt.log"
             if ./gradlew ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
               break
             fi
-            if [[ "$attempt" == 2 ]] || ! grep -Eiq 'HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution' "$log"; then
+            retryable='HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution|Plugin \\[id: .* was not found|could not resolve plugin artifact'
+            if [[ "$attempt" == 2 ]] || ! grep -Eiq "$retryable" "$log"; then
               grep -E '(^e: |^FAILURE:|^Execution failed|^> Could not|^Caused by:)' "$log" | head -20 || true
               exit 1
             fi
+            echo "Retrying Gradle dependency/plugin resolution with refreshed metadata and detailed diagnostics."
+            args+=(--refresh-dependencies --info)
             sleep 15
           done
           tools="$ANDROID_HOME/build-tools/36.0.0"
