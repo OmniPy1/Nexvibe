@@ -890,3 +890,28 @@ assert "LetterboxDetector.zoomFor(embeddedXBand)" in playerSource
 assert "trailerBottomFadeHeight" in heroSource and "if (trailerVisible)" in heroSource
 assert "ContentRevealMillis" in motionSource and "remember(request, incoming)" in navigationSource
 print("Recording-driven repair applied: content-aware residual crop, lighter video fades, synchronized navigation reveal, and regression tests.")
+
+
+# Keep the source verifier aligned with the new single-aspect-scaler architecture.
+# Media3 ZOOM owns the video-to-container crop. The TextureView matrix may only
+# apply detector-derived residual crop for bars physically embedded in source pixels.
+patch(
+    "scripts/verify_android_source.py",
+    """require("letterboxZoom" not in hero and "onRenderedFirstFrame" in hero and "RESIZE_MODE_ZOOM" in hero and "textureTransform.reset()" in hero and "clipToBounds" in hero and "view.reveal()" in hero,"Portrait preview fill crop")""",
+    """require("onRenderedFirstFrame" in hero and "RESIZE_MODE_ZOOM" in hero and "setEmbeddedLetterboxBands" in hero and "LetterboxDetector.zoomFor(embeddedXBand)" in hero and "LetterboxDetector.zoomFor(embeddedYBand)" in hero and "clipToBounds" in hero and "view.reveal()" in hero and "PreviewFrame.cover" not in hero,"Portrait preview fill crop")""",
+    "validate detector-only residual crop instead of obsolete identity transform",
+)
+
+# Explicitly verify that the recording-driven gradient and navigation corrections
+# stay present in every assembled release source.
+verifier = ROOT / "scripts/verify_android_source.py"
+verifier_source = verifier.read_text()
+video_check = """require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
+"""
+if video_check not in verifier_source:
+    marker = 'print("PASS 72 distinct WebP images, four new cinema categories, preview cover, source probes, cast and channel cards")'
+    if verifier_source.count(marker) != 1:
+        raise SystemExit("Final visual repair: cannot locate verifier summary insertion point.")
+    verifier_source = verifier_source.replace(marker, video_check + marker, 1)
+    verifier.write_text(verifier_source)
+print("Source verifier now checks detector-derived residual crop and video-aware gradient bounds.")
