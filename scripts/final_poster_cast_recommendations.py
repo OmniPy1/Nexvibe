@@ -28,46 +28,7 @@ patch(player,'''            override fun onVideoSizeChanged(videoSize: VideoSize
                 playerContainer?.setVideoSize(videoSize)
             }
 ''',"single Media3 aspect-ratio path")
-patch(player,'''    // Sample the untouched texture behind the poster. Commit the transform once,
-    // before the fade. Never move the layout when padding changes between cuts.
-    LaunchedEffect(aspect, hasRenderedFirstFrame, playerContainer) {
-        if (!hasRenderedFirstFrame || aspect <= 0f) return@LaunchedEffect
-        val view = playerContainer ?: return@LaunchedEffect
-        if (!visible) {
-            while (!view.geometryReady()) androidx.compose.runtime.withFrameNanos { }
-            val sampler = com.nexvibe.app.features.trailer.LetterboxSampler()
-            try {
-                var last: Pair<Float, Float>? = null
-                var stable = 0
-                for (i in 0..10) {
-                    delay(if (i < 3) 50L else 86L)
-                    val bands = runCatching { sampler.previewBands(view.textureView) }.getOrNull() ?: continue
-                    val prior = last
-                    stable = if (prior != null && kotlin.math.abs(bands.first-prior.first) < .018f &&
-                        kotlin.math.abs(bands.second-prior.second) < .018f) stable + 1 else 1
-                    last = bands
-                    if (stable >= 3) {
-                        view.setBands(bands.first, bands.second)
-                        break
-                    }
-                }
-            } finally { sampler.release() }
-        }
-        view.reveal()
-        androidx.compose.runtime.withFrameNanos { }
-        visible = true
-        latestOnReady.value()
-    }
-''','''    // Keep the poster visible until a real frame is rendered. The clipped
-    // RESIZE_MODE_ZOOM viewport performs the one and only fill-crop operation.
-    LaunchedEffect(hasRenderedFirstFrame, playerContainer) {
-        if (!hasRenderedFirstFrame || playerContainer == null) return@LaunchedEffect
-        playerContainer?.reveal()
-        androidx.compose.runtime.withFrameNanos { }
-        visible = true
-        latestOnReady.value()
-    }
-''',"remove second preview zoom/sampling")
+
 patch(player,"    private var videoAspectRatio = 16f / 9f\n","","remove unused secondary video ratio")
 patch(player,'''        videoAspectRatio = ratio
         zoom.setAspectRatio(ratio)
@@ -75,24 +36,10 @@ patch(player,'''        videoAspectRatio = ratio
 ''','''        zoom.setAspectRatio(ratio)
         updateTextureTransform()
 ''',"Media3 owns crop measurement")
-patch(player,'''    private fun updateTextureTransform() {
-        if (!revealed || width <= 0 || height <= 0 || textureView.width <= 0 || textureView.height <= 0) return
-        val (sx, sy) = com.nexvibe.app.features.trailer.PreviewFrame.cover(
-            width.toFloat() / height, videoAspectRatio, xBand, yBand)
-        // The frame already performs ZOOM. Only compensate for pixel rounding,
-        // Media3's 1% aspect tolerance and any stable bars encoded in the picture.
-        val tw = textureView.width.toFloat()
-        val th = textureView.height.toFloat()
-        textureTransform.setScale(sx * width / tw, sy * height / th, tw / 2f, th / 2f)
-        textureView.setTransform(textureTransform)
-    }
-''','''    private fun updateTextureTransform() {
-        if (!revealed || textureView.width <= 0 || textureView.height <= 0) return
-        // Identity transform; the clipped Media3 ZOOM frame handles all crop math.
-        textureTransform.reset()
-        textureView.setTransform(textureTransform)
-    }
-''',"identity TextureView transform")
+player_source = (ROOT / player).read_text()
+if "resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM" not in player_source or "textureTransform.reset()" not in player_source:
+    raise SystemExit("Final poster/cast overlay: expected single Media3 ZOOM crop path")
+
 
 # Actor profile artwork becomes the same tall 2:3 poster geometry as movie cards.
 person="composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt"
@@ -108,7 +55,12 @@ patch(cast,'''private fun String.pathImage() = if (startsWith("/") && !startsWit
 ''','''private fun String.pathImage(size: String = "w500") = if (startsWith("/") && !startsWith("//")) "https://image.tmdb.org/t/p/$size$this"
     else if (startsWith("//")) "https:$this" else this
 
-private fun String.profileImage() = pathImage("h632")
+private fun String.profileImage(): String {
+    val image = pathImage("h632")
+    return if (image.contains("image.tmdb.org/t/p/")) {
+        image.replace(Regex("/t/p/(?:w[0-9]+|h[0-9]+)/"), "/t/p/h632/")
+    } else image
+}
 ''',"cast profile URL size helper")
 patch(cast,'''    val portrait = str("profile_path","profilePath","profile","photo","avatar","image","portrait")?.pathImage()
         ?: obj("image").str("original","large","medium","url") ?: obj("primaryImage").str("url")
@@ -118,12 +70,24 @@ patch(cast,'''    val portrait = str("profile_path","profilePath","profile","pho
 ''',"prefer high-res TMDB profile_path")
 patch("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastMerge.kt",
 '''        listOf("/original/", "/large/", "/w780/", "/w500/", "m.media-amazon.com").any(path::contains) -> 18
-''','''        listOf("/original/", "/h632/", "/large/", "/w780/", "/w500/", "m.media-amazon.com").any(path::contains) -> 20
+''','''        listOf("/original/", "/h632/").any(path::contains) -> 22
+        listOf("/large/", "/w780/", "/w500/", "m.media-amazon.com").any(path::contains) -> 18
 ''',"prefer h632 image during cast-source merge")
 patch("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsParser.kt",
 '''                                            "https://image.tmdb.org/t/p/w185$path"
 ''','''                                            "https://image.tmdb.org/t/p/h632$path"
 ''',"high-resolution parsed cast photo")
+
+patch("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsParser.kt",
+'''                                        path.startsWith("https://") -> path
+                                        path.startsWith("//") -> "https:$path"
+''','''                                        path.startsWith("https://") && path.contains("image.tmdb.org/t/p/") ->
+                                            path.replace(Regex("/t/p/(?:w[0-9]+|h[0-9]+)/"), "/t/p/h632/")
+                                        path.startsWith("//") && path.contains("image.tmdb.org/t/p/") ->
+                                            ("https:$path").replace(Regex("/t/p/(?:w[0-9]+|h[0-9]+)/"), "/t/p/h632/")
+                                        path.startsWith("https://") -> path
+                                        path.startsWith("//") -> "https:$path"
+''',"upgrade full TMDB cast profile URLs")
 
 tmdb=ROOT/"composeApp/src/commonMain/kotlin/com/nexvibe/app/features/tmdb/TmdbMetadataService.kt"
 if not tmdb.is_file(): raise SystemExit("Final poster/cast overlay: missing TmdbMetadataService.kt")
@@ -153,4 +117,7 @@ patch(meta,'''        val groupId = if (settings.tabLayout) section.tabGroupForR
             section.tabGroupForRendering(settings.episodeCardStyle) else null
 ''',"keep Related independent of tab groups")
 
+player_source = (ROOT / player).read_text()
+if "var aspect by remember" in player_source or "kotlin.math.abs(aspect" in player_source:
+    raise SystemExit("Final poster/cast overlay: duplicate player aspect state remains")
 print("Final poster, cast and related-section overlay applied.")
