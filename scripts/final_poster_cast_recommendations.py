@@ -41,6 +41,16 @@ if "resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM" not in player_source o
     raise SystemExit("Final poster/cast overlay: expected single Media3 ZOOM crop path")
 
 
+patch(player,'''    // Wait for Media3's portrait cover viewport before revealing the first frame.
+    // RESIZE_MODE_ZOOM fills the poster bounds and center-crops excess sides without stretching.
+    LaunchedEffect(aspect, hasRenderedFirstFrame, playerContainer) {
+        if (!hasRenderedFirstFrame || aspect <= 0f) return@LaunchedEffect
+''','''    // Wait for Media3's portrait cover viewport before revealing the first frame.
+    // RESIZE_MODE_ZOOM fills the poster bounds and center-crops excess sides without stretching.
+    LaunchedEffect(hasRenderedFirstFrame, playerContainer) {
+        if (!hasRenderedFirstFrame) return@LaunchedEffect
+''',"remove stale aspect dependency from first-frame reveal")
+
 # Actor profile artwork becomes the same tall 2:3 poster geometry as movie cards.
 person="composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt"
 patch(person,"Portrait(art,personName,shared,Modifier.width(180.dp))","Portrait(art,personName,shared,Modifier.width(220.dp))","wide actor poster width")
