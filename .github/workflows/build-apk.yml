@@ -21,6 +21,7 @@ on:
       - 'scripts/movieboxpro_overlay.py'
       - 'scripts/movieboxpro_home_overlay.py'
       - '*.gradle*'
+      - 'scripts/**'
   workflow_dispatch:
     inputs:
       zip_file:
@@ -90,18 +91,22 @@ jobs:
                   if override not in archives:
                       fail("Select a tracked source ZIP at the repository root.")
                   return override
+              # Nexvibe 4.0.6 is the release source of truth; do not select the older beta ZIP.
+              pinned = [n for n in names if n.lower() == "nexvibe-android-4.0.6-source.zip"]
+              if pinned:
+                  names = pinned
               before = os.environ.get("BEFORE_SHA","")
               if (os.environ["GITHUB_REF_TYPE"] == "branch" and re.fullmatch("[a-f0-9]{40}",before)
                       and before != "0"*40 and subprocess.call(["git","cat-file","-e",before]) == 0):
                   changed = git("diff","--name-only","--diff-filter=ACMRT","-z",before,"HEAD").decode().split("\0")
-                  if not any(candidate(n) or n.startswith(("app/","androidApp/","composeApp/","native/","gradle/"))
+                  if not any(candidate(n) or n.startswith(("app/","androidApp/","composeApp/","native/","gradle/","scripts/"))
                              or n in ("gradle.properties","gradlew") or re.fullmatch(r"[^/]+\.gradle(?:\.kts)?",n)
                              for n in changed):
                       print("No new source in this push. Skipping an older build.")
                       return False
                   added = [n for n in names if n in changed]
                   overlay_changed = any(
-                      n.startswith(("app/", "androidApp/", "composeApp/", "native/", "gradle/"))
+                      n.startswith(("app/", "androidApp/", "composeApp/", "native/", "gradle/", "scripts/"))
                       or n in ("gradle.properties", "gradlew")
                       or (n.endswith((".gradle", ".gradle.kts")) and "/" not in n)
                       for n in changed
@@ -444,8 +449,7 @@ jobs:
       - name: Publish a new GitHub release without replacing old assets
         if: >-
           (github.event_name == 'workflow_dispatch' && inputs.publish) ||
-          (github.event_name == 'push' && (github.ref == 'refs/heads/main' ||
-           github.ref == 'refs/heads/master' || github.ref_type == 'tag'))
+          (github.event_name == 'push' && github.ref_type == 'tag')
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.inspect.outputs.version }}
