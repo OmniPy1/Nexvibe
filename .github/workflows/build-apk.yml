@@ -215,9 +215,6 @@ jobs:
           hero_preview_fixes = repo_root / "scripts" / "home_hero_preview_fixes.py"
           if hero_preview_fixes.is_file():
               subprocess.check_call(["python3", str(hero_preview_fixes), str(project)])
-          hero_preview_fixes = repo_root / "scripts" / "home_hero_preview_fixes.py"
-          if hero_preview_fixes.is_file():
-              subprocess.check_call(["python3", str(hero_preview_fixes), str(project)])
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
