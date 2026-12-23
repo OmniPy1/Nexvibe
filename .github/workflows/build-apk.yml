@@ -186,12 +186,7 @@ jobs:
               if overlay_file.is_file():
                   shutil.copy2(overlay_file, project / filename)
           print("Applied source overlay directories:", overlay_count)
-          overlay_script = repo_root / "scripts" / "movieboxpro_overlay.py"
-          if overlay_script.is_file():
-              subprocess.check_call(["python3", str(overlay_script), str(project)])
-          home_overlay_script = repo_root / "scripts" / "movieboxpro_home_overlay.py"
-          if home_overlay_script.is_file():
-              subprocess.check_call(["python3", str(home_overlay_script), str(project)])
+          # MovieBoxPro website shelf removed: no WebView injection into the native home feed.
           feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
           if feature_overlay_script.is_file():
               subprocess.check_call(["python3", str(feature_overlay_script), str(project)])
