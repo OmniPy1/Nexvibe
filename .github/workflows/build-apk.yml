@@ -5,7 +5,7 @@ name: Nexvibe Android - build and release from ZIP
 
 on:
   push:
-    branches: [main, master, nexvibe-android, nuvio-foundation-migration]
+    branches: [main, master, nexvibe-android, nuvio-foundation-migration, native-media-servers-no-webview]
     tags: ['v*']
     paths:
       - '*.[zZ][iI][pP]'
@@ -279,11 +279,16 @@ jobs:
             if ./gradlew ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
               break
             fi
-            if [[ "$attempt" == 2 ]] || ! grep -Eiq 'HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution' "$log"; then
+            if [[ "$attempt" == 2 ]] || ! grep -Eiq 'HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution|Could not resolve all artifacts for configuration .classpath.|ModuleVersionNotFoundException' "$log"; then
               grep -E '(^e: |^FAILURE:|^Execution failed|^> Could not|^Caused by:)' "$log" | head -20 || true
               exit 1
             fi
-            sleep 15
+            # Gradle caches missing-module results briefly. Refresh metadata on the one retry
+            # when Maven/Google repository artifact resolution failed.
+            if grep -Eiq 'Could not resolve all artifacts for configuration .classpath.|ModuleVersionNotFoundException' "$log"; then
+              args+=(--refresh-dependencies)
+            fi
+            sleep 10
           done
           tools="$ANDROID_HOME/build-tools/36.0.0"
           for kind in debug release; do
