@@ -175,7 +175,7 @@ internal fun SetupReadinessStep(viewer: NuvioProfile, open: (SettingsPage) -> Un
     val networkText = when (network.condition) {
         NetworkCondition.Unknown -> "Not checked yet"
         NetworkCondition.Checking -> "Checking connection…"
-        NetworkCondition.Online -> "Internet and configured app services reachable"
+        NetworkCondition.Online -> "Internet connection reachable"
         NetworkCondition.NoInternet -> "No internet connection detected"
         NetworkCondition.ServersUnreachable -> "Internet works, but configured app services are unreachable"
     }
