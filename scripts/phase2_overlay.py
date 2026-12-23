@@ -93,7 +93,7 @@ internal object ViewingStats {
             )
 
     fun resetSourceHealth(profile: Int) {
-        healthCounters.keys.filter { it.first == profile }.forEach(healthCounters::remove)
+        healthCounters.keys.filter { it.first == profile }.forEach { healthCounters.remove(it) }
     }
 """
     if stats_source.count(old) != 1:
@@ -112,7 +112,7 @@ advanced_source = advanced.read_text()
 if "SourceHealthSettingsSection" not in advanced_source:
     advanced_source = advanced_source.replace(
         "import androidx.compose.foundation.layout.Column\n",
-        "import androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.layout.Column\nimport androidx.compose.foundation.layout.padding\n",
+        "import androidx.compose.foundation.layout.Column\nimport androidx.compose.foundation.layout.padding\n",
         1,
     )
     advanced_source = advanced_source.replace(
