@@ -27,6 +27,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/nexvibe-source"
           cp NexVibe-Android-4.0.6-source.zip "$RUNNER_TEMP/nexvibe-source/"
           sha256sum "$RUNNER_TEMP/nexvibe-source/NexVibe-Android-4.0.6-source.zip" > "$RUNNER_TEMP/nexvibe-source/SHA256SUMS.txt"
+          mkdir -p "$RUNNER_TEMP/nexvibe-source/overlays"
+          for file in scripts/liquid_glass_overlay.py.gz scripts/theme_studio_runtime_fixes.py.gz scripts/liquid_glass_compile_fixes.py scripts/liquid_glass_surface_coverage.py scripts/home_hero_preview_fixes.py scripts/poster_trailer_quality_overlay.py; do
+            [[ ! -f "$file" ]] || cp "$file" "$RUNNER_TEMP/nexvibe-source/overlays/"
+          done
+          for archive in "$RUNNER_TEMP/nexvibe-source/overlays/"*.py.gz; do
+            [[ ! -f "$archive" ]] || gzip -dc "$archive" > "${archive%.gz}"
+          done
 
       - uses: actions/upload-artifact@v7
         with:
