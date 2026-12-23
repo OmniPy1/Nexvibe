@@ -76,3 +76,4 @@ patch(
     "Classic preview appearance",
 )
 print("Home hero restored to responsive portrait posters on phones, duplicate fade removed, and both previews honor Auto/Light/Dark.")
+# Rebuild trigger: verify portrait hero selection and capture the native trailer player implementation.
