@@ -513,3 +513,380 @@ patch(storage,
 print("Final poster, cast, recommendation and Liquid Glass stability repairs applied.")
 
 print("Final poster, cast and related-section overlay applied.")
+
+
+# Final recording-driven fixes:
+# 1) Crop only detected, symmetric black bars baked into the decoded trailer frame.
+# Media3 ZOOM remains the sole aspect-ratio scaler; the TextureView matrix applies
+# only the residual crop required to remove encoded letterbox/pillarbox bands.
+sampler = ROOT / "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/trailer/LetterboxSampler.kt"
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/trailer/LetterboxSampler.kt",
+    """        val yBand = PreviewFrame.activeBand(pixels, w, h) ?: return null
+        for (y in 0 until h) for (x in 0 until w) rotated[x*h+y] = pixels[y*w+x]
+        return (PreviewFrame.activeBand(rotated, h, w) ?: 0f) to yBand
+""",
+    """        // Use the detector's noise-tolerant, symmetric-edge test. A dark scene
+        // at only one edge must not be mistaken for baked-in letterboxing.
+        val yBand = LetterboxDetector.detectBar(pixels, w, h) ?: return null
+        for (y in 0 until h) for (x in 0 until w) rotated[x*h+y] = pixels[y*w+x]
+        val xBand = LetterboxDetector.detectBar(rotated, h, w) ?: 0f
+        return xBand to yBand
+""",
+    "noise-tolerant embedded letterbox sampling",
+)
+
+player = "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt"
+patch(
+    player,
+    "import com.nexvibe.app.features.player.PlatformPlaybackDataSourceFactory\n",
+    "import com.nexvibe.app.features.player.PlatformPlaybackDataSourceFactory\nimport com.nexvibe.app.features.trailer.LetterboxDetector\nimport com.nexvibe.app.features.trailer.LetterboxSampler\n",
+    "letterbox sampler imports",
+)
+patch(
+    player,
+    "import kotlinx.coroutines.delay\n",
+    "import kotlinx.coroutines.delay\nimport kotlinx.coroutines.withTimeoutOrNull\n",
+    "bounded first-frame geometry wait import",
+)
+patch(
+    player,
+    """    // Wait for Media3's portrait cover viewport before revealing the first frame.
+    // RESIZE_MODE_ZOOM fills the poster bounds and center-crops excess sides without stretching.
+    LaunchedEffect(hasRenderedFirstFrame, playerContainer) {
+        if (!hasRenderedFirstFrame) return@LaunchedEffect
+        val view = playerContainer ?: return@LaunchedEffect
+        if (!visible) {
+            while (!view.geometryReady()) androidx.compose.runtime.withFrameNanos { }
+        }
+        view.reveal()
+        androidx.compose.runtime.withFrameNanos { }
+        visible = true
+        latestOnReady.value()
+    }
+""",
+    """    // Wait for a real, measurable video surface. Media3 ZOOM handles the
+    // container/video aspect ratio; this short sample removes only black bars
+    // encoded inside the video itself. The poster remains visible meanwhile.
+    LaunchedEffect(hasRenderedFirstFrame, playerContainer) {
+        if (!hasRenderedFirstFrame) return@LaunchedEffect
+        val view = playerContainer ?: return@LaunchedEffect
+        val geometryReady = withTimeoutOrNull(1_500L) {
+            while (!view.geometryReady()) androidx.compose.runtime.withFrameNanos { }
+            true
+        } ?: false
+        if (!geometryReady) {
+            latestOnError.value()
+            return@LaunchedEffect
+        }
+
+        val sampler = LetterboxSampler()
+        try {
+            var previous: Pair<Float, Float>? = null
+            var stableSamples = 0
+            for (sample in 0 until 8) {
+                if (sample > 0) delay(60L)
+                val bands = runCatching { sampler.previewBands(view.textureView) }.getOrNull() ?: continue
+                val prior = previous
+                stableSamples = if (
+                    prior != null &&
+                    kotlin.math.abs(bands.first - prior.first) <= 0.012f &&
+                    kotlin.math.abs(bands.second - prior.second) <= 0.012f
+                ) stableSamples + 1 else 1
+                previous = bands
+                if (stableSamples >= 3) {
+                    view.setEmbeddedLetterboxBands(bands.first, bands.second)
+                    break
+                }
+            }
+        } finally {
+            sampler.release()
+        }
+        view.reveal()
+        androidx.compose.runtime.withFrameNanos { }
+        visible = true
+        latestOnReady.value()
+    }
+""",
+    "first-frame geometry and embedded-bar crop",
+)
+patch(
+    player,
+    """    private val textureTransform = Matrix()
+    private var attachedPlayer: ExoPlayer? = null
+""",
+    """    private val textureTransform = Matrix()
+    private var embeddedXBand = 0f
+    private var embeddedYBand = 0f
+    private var attachedPlayer: ExoPlayer? = null
+""",
+    "single residual texture crop state",
+)
+patch(
+    player,
+    """    fun setVideoSize(videoSize: VideoSize) {
+        if (videoSize.width <= 0 || videoSize.height <= 0) return
+        val ratio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+        if (!ratio.isFinite() || ratio <= 0f) return
+        zoom.setAspectRatio(ratio)
+        updateTextureTransform()
+    }
+""",
+    """    fun setVideoSize(videoSize: VideoSize) {
+        if (videoSize.width <= 0 || videoSize.height <= 0) return
+        val ratio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+        if (!ratio.isFinite() || ratio <= 0f) return
+        zoom.setAspectRatio(ratio)
+        updateTextureTransform()
+    }
+
+    fun setEmbeddedLetterboxBands(xBand: Float, yBand: Float) {
+        embeddedXBand = xBand.coerceIn(0f, 0.20f)
+        embeddedYBand = yBand.coerceIn(0f, 0.20f)
+        updateTextureTransform()
+    }
+""",
+    "apply residual embedded-bar crop only",
+)
+patch(
+    player,
+    """    private fun updateTextureTransform() {
+        if (!revealed || textureView.width <= 0 || textureView.height <= 0) return
+        // RESIZE_MODE_ZOOM performs the center crop inside the clipped poster viewport.
+        // Reset stale texture matrices so the decoded frame is never stretched or double-zoomed.
+        textureTransform.reset()
+        textureView.setTransform(textureTransform)
+    }
+""",
+    """    private fun updateTextureTransform() {
+        if (!revealed || textureView.width <= 0 || textureView.height <= 0) return
+        // Do not recalculate or repeat the aspect-ratio crop here. Media3's
+        // RESIZE_MODE_ZOOM already owns that. Apply only the residual scale
+        // needed to remove verified, symmetric bars baked into the source frame.
+        val scaleX = LetterboxDetector.zoomFor(embeddedXBand)
+        val scaleY = LetterboxDetector.zoomFor(embeddedYBand)
+        textureTransform.setScale(
+            scaleX,
+            scaleY,
+            textureView.width / 2f,
+            textureView.height / 2f,
+        )
+        textureView.setTransform(textureTransform)
+    }
+""",
+    "one authoritative aspect crop plus detected residual bars",
+)
+
+# 2) Preserve the full-height moving poster image; use shorter, lighter video
+# fades so the trailer is not hidden by the static-artwork text treatment.
+detailHero = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt"
+patch(
+    detailHero,
+    "import androidx.compose.animation.core.animateFloatAsState\n",
+    "import androidx.compose.animation.core.animateFloatAsState\nimport androidx.compose.animation.core.animateDpAsState\n",
+    "animate video-specific gradient dimensions",
+)
+patch(
+    detailHero,
+    """        val bottomGradientColor = heroGradientColor ?: MaterialTheme.colorScheme.background
+""",
+    """        val bottomGradientColor = heroGradientColor ?: MaterialTheme.colorScheme.background
+        val trailerVisible = heroTrailerSourceUrl != null && heroTrailerReady
+        val trailerTopShadeHeight by animateDpAsState(
+            targetValue = if (trailerVisible) 72.dp else 114.dp,
+            animationSpec = tween(220),
+            label = "detail_hero_trailer_top_shade_height",
+        )
+        val trailerTopShadeAlpha by animateFloatAsState(
+            targetValue = if (trailerVisible) 0.18f else 0.42f,
+            animationSpec = tween(220),
+            label = "detail_hero_trailer_top_shade_alpha",
+        )
+        val trailerBottomFadeHeight by animateDpAsState(
+            targetValue = if (trailerVisible) {
+                if (isTablet) 248.dp else 208.dp
+            } else {
+                if (isTablet) 360.dp else 320.dp
+            },
+            animationSpec = tween(260),
+            label = "detail_hero_trailer_bottom_fade_height",
+        )
+""",
+    "video-aware hero fade values",
+)
+patch(
+    detailHero,
+    """                Box(Modifier.fillMaxWidth().height(114.dp).align(Alignment.TopCenter)
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .42f), Color.Transparent))))
+""",
+    """                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(trailerTopShadeHeight)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = trailerTopShadeAlpha), Color.Transparent),
+                            ),
+                        ),
+                )
+""",
+    "reduce dark top overlay while trailer is visible",
+)
+patch(
+    detailHero,
+    """                            .height(if (isTablet) 360.dp else 320.dp)
+""",
+    """                            .height(trailerBottomFadeHeight)
+""",
+    "shorter video bottom fade bounds",
+)
+patch(
+    detailHero,
+    """                                    colorStops = arrayOf(
+                                        0.00f to Color.Transparent,
+                                        0.16f to bottomGradientColor.copy(alpha = 0.04f),
+                                        0.32f to bottomGradientColor.copy(alpha = 0.14f),
+                                        0.50f to bottomGradientColor.copy(alpha = 0.34f),
+                                        0.68f to bottomGradientColor.copy(alpha = 0.62f),
+                                        0.84f to bottomGradientColor.copy(alpha = 0.84f),
+                                        1.00f to bottomGradientColor,
+                                    ),
+""",
+    """                                    colorStops = if (trailerVisible) {
+                                        arrayOf(
+                                            0.00f to Color.Transparent,
+                                            0.28f to bottomGradientColor.copy(alpha = 0.02f),
+                                            0.52f to bottomGradientColor.copy(alpha = 0.08f),
+                                            0.72f to bottomGradientColor.copy(alpha = 0.24f),
+                                            0.90f to bottomGradientColor.copy(alpha = 0.62f),
+                                            1.00f to bottomGradientColor,
+                                        )
+                                    } else {
+                                        arrayOf(
+                                            0.00f to Color.Transparent,
+                                            0.16f to bottomGradientColor.copy(alpha = 0.04f),
+                                            0.32f to bottomGradientColor.copy(alpha = 0.14f),
+                                            0.50f to bottomGradientColor.copy(alpha = 0.34f),
+                                            0.68f to bottomGradientColor.copy(alpha = 0.62f),
+                                            0.84f to bottomGradientColor.copy(alpha = 0.84f),
+                                            1.00f to bottomGradientColor,
+                                        )
+                                    },
+""",
+    "lighter video-specific bottom fade stops",
+)
+
+# 3) Tighten poster-to-detail navigation timing. The old content delay (400ms)
+# plus a 350ms content fade exceeded the 550ms transition, leaving both screens
+# visibly layered. Also key the retained request so reusing a back-stack entry
+# cannot accidentally preserve a stale null request.
+motion = "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/PosterOpenMotion.kt"
+patch(
+    motion,
+    """    const val DurationMillis = 550
+    const val ContentDelayMillis = 400
+""",
+    """    const val DurationMillis = 430
+    const val ContentDelayMillis = 230
+    const val ContentRevealMillis = 180
+    private const val ArtworkFadeMillis = 195
+    private const val BackgroundFadeMillis = 220
+""",
+    "synchronize poster, background, and content transition timing",
+)
+patch(
+    motion,
+    """    fun artworkAlpha(elapsedMillis: Float): Float =
+        1f - dissolve.transform((elapsedMillis / 260f).coerceIn(0f, 1f))
+
+    fun backgroundAlpha(elapsedMillis: Float): Float =
+        1f - backgroundDissolve.transform((elapsedMillis / 300f).coerceIn(0f, 1f))
+""",
+    """    fun artworkAlpha(elapsedMillis: Float): Float =
+        1f - dissolve.transform((elapsedMillis / ArtworkFadeMillis).coerceIn(0f, 1f))
+
+    fun backgroundAlpha(elapsedMillis: Float): Float =
+        1f - backgroundDissolve.transform((elapsedMillis / BackgroundFadeMillis).coerceIn(0f, 1f))
+""",
+    "synchronize outgoing layer fades",
+)
+detailsReveal = "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/DetailsContentReveal.kt"
+patch(
+    detailsReveal,
+    "import com.nexvibe.app.supportsPosterNavigationMotion\n",
+    "import com.nexvibe.app.supportsPosterNavigationMotion\nimport com.nexvibe.app.core.ui.PosterOpenMotion\n",
+    "shared poster transition reveal timing import",
+)
+patch(
+    detailsReveal,
+    "opacity.animateTo(1f, tween(350, easing = CubicBezierEasing(0.5f, 0f, 0.14f, 1f)))",
+    "opacity.animateTo(1f, tween(PosterOpenMotion.ContentRevealMillis, easing = CubicBezierEasing(0.5f, 0f, 0.14f, 1f)))",
+    "finish detail content reveal within navigation transition",
+)
+navigation = "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt"
+patch(
+    navigation,
+    "val openingRequest = remember { request?.takeIf { incoming } }",
+    "val openingRequest = remember(request, incoming) { request?.takeIf { incoming } }",
+    "refresh retained request when an existing route becomes incoming",
+)
+
+# Regression tests for the residual crop math and navigation timing.
+previewTest = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/trailer/LetterboxDetectorTest.kt"
+testSource = previewTest.read_text()
+if "residualCropMathDoesNotRepeatTheMedia3AspectCrop" not in testSource:
+    testAnchor = """    private fun frame(color: (x: Int, y: Int) -> Int): IntArray =
+"""
+    if testSource.count(testAnchor) != 1:
+        raise SystemExit("Final visual repair: LetterboxDetectorTest insertion anchor changed.")
+    testSource = testSource.replace(
+        testAnchor,
+        """    @Test
+    fun residualCropMathDoesNotRepeatTheMedia3AspectCrop() {
+        val source = frame { x, y -> if (y < 15 || y >= height - 15) black else bright }
+        val band = LetterboxDetector.detectBar(source, width, height)!!
+        val residualScale = LetterboxDetector.zoomFor(band)
+        assertEquals(1f / (1f - 2f * band), residualScale, 0.0001f)
+        assertEquals(1f, LetterboxDetector.zoomFor(0f))
+    }
+
+""" + testAnchor,
+        1,
+    )
+    previewTest.write_text(testSource)
+
+navTest = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/navigation/PosterOpenMotionTimingTest.kt"
+navTest.parent.mkdir(parents=True, exist_ok=True)
+navTest.write_text('''package com.nexvibe.app.navigation
+
+import com.nexvibe.app.core.ui.PosterOpenMotion
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+class PosterOpenMotionTimingTest {
+    @Test
+    fun incomingContentFinishesInsideTheNavigationTransition() {
+        assertTrue(
+            PosterOpenMotion.ContentDelayMillis + PosterOpenMotion.ContentRevealMillis <= PosterOpenMotion.DurationMillis,
+        )
+    }
+
+    @Test
+    fun outgoingLayersAreClearedBeforeIncomingContentFinishes() {
+        assertTrue(PosterOpenMotion.ArtworkFadeMillis <= PosterOpenMotion.ContentDelayMillis)
+        assertTrue(PosterOpenMotion.BackgroundFadeMillis <= PosterOpenMotion.ContentDelayMillis)
+    }
+}
+''')
+
+# Verify all expected end-state invariants before the build script accepts the overlay.
+playerSource = (ROOT / player).read_text()
+heroSource = (ROOT / detailHero).read_text()
+motionSource = (ROOT / motion).read_text()
+navigationSource = (ROOT / navigation).read_text()
+assert "RESIZE_MODE_ZOOM" in playerSource and "setEmbeddedLetterboxBands" in playerSource
+assert "LetterboxDetector.zoomFor(embeddedXBand)" in playerSource
+assert "trailerBottomFadeHeight" in heroSource and "if (trailerVisible)" in heroSource
+assert "ContentRevealMillis" in motionSource and "remember(request, incoming)" in navigationSource
+print("Recording-driven repair applied: content-aware residual crop, lighter video fades, synchronized navigation reveal, and regression tests.")
