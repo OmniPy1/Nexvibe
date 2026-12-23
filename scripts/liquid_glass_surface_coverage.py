@@ -75,6 +75,7 @@ patch(
 )
 
 # Composable palette helpers must run in the composable body, not inside remember's non-composable calculation.
+# Rebuild trigger: validate the actual Android source after this Compose correction.
 theme = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt"
 patch(
     theme,
