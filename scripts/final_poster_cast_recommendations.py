@@ -948,10 +948,10 @@ patch(
 
 # The release verifier checks that the outgoing route is explicitly prevented
 # from running a second NavDisplay fade during the shared-poster transition.
-val marker = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
+marker = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
 require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
 """
-val replacement = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
+replacement = """detail_hero = sources[common/"features/details/components/DetailHero.kt"]
 require("trailerTopShadeHeight" in detail_hero and "trailerBottomFadeHeight" in detail_hero and "if (trailerVisible)" in detail_hero, "Video-aware hero gradients")
 poster_navigation = sources[common/"navigation/PosterNavigationTransition.kt"]
 require("state.active?.from" in poster_navigation and "ExitTransition.None" in poster_navigation, "No duplicate outgoing poster-navigation fade")
