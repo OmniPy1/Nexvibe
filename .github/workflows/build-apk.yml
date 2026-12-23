@@ -94,10 +94,16 @@ jobs:
                       print("No new source in this push. Skipping an older build.")
                       return False
                   added = [n for n in names if n in changed]
+                  overlay_changed = any(
+                      n.startswith(("app/", "androidApp/", "composeApp/", "native/", "gradle/"))
+                      or n in ("gradle.properties", "gradlew")
+                      or (n.endswith((".gradle", ".gradle.kts")) and "/" not in n)
+                      for n in changed
+                  )
                   if added:
                       names = added
-                  elif names:
-                      print("No selected ZIP changed. Use Run workflow to rebuild an older archive.")
+                  elif names and not overlay_changed:
+                      print("No selected ZIP or source overlay changed. Use Run workflow to rebuild an older archive.")
                       return False
               if not names:
                   return None
@@ -110,7 +116,8 @@ jobs:
           archive = select()
           if archive is False:
               raise SystemExit(0)
-          base = Path.cwd()
+          repo_root = Path.cwd()
+          base = repo_root
           if archive:
               print("Selected source ZIP:",archive)
               if Path(archive).is_symlink() or not zipfile.is_zipfile(archive):
@@ -148,6 +155,25 @@ jobs:
           for name in ("gradlew","gradle/wrapper/gradle-wrapper.jar","gradle/wrapper/gradle-wrapper.properties"):
               if not (project/name).is_file():
                   fail("Missing "+name+" in selected project. Use the complete source ZIP.")
+          # Apply reviewed source overlays from the repository root after ZIP extraction.
+          # This supports targeted fixes without committing a rebuilt multi-megabyte ZIP.
+          import shutil
+          overlay_count = 0
+          for overlay_name in ("app", "androidApp", "composeApp", "native", "gradle"):
+              overlay = repo_root / overlay_name
+              if overlay.is_dir():
+                  shutil.copytree(
+                      overlay,
+                      project / overlay_name,
+                      dirs_exist_ok=True,
+                      ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin", "*.iml"),
+                  )
+                  overlay_count += 1
+          for filename in ("gradle.properties", "gradlew"):
+              overlay_file = repo_root / filename
+              if overlay_file.is_file():
+                  shutil.copy2(overlay_file, project / filename)
+          print("Applied source overlay directories:", overlay_count)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
