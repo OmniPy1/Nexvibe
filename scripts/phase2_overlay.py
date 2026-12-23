@@ -63,12 +63,12 @@ internal object ViewingStats {
             previous.copy(
                 successes = previous.successes + 1,
                 totalStartMs = previous.totalStartMs + elapsed.coerceAtLeast(0L),
-                lastStatus = status.take(96),
+                lastStatus = "success",
             )
         } else {
             previous.copy(
                 failures = previous.failures + 1,
-                lastStatus = status.take(96),
+                lastStatus = "failure",
             )
         }
     }
@@ -287,7 +287,7 @@ settings_source = settings.read_text()
 if "Episode release alert time" not in settings_source:
     settings_source = settings_source.replace(
         "import androidx.compose.runtime.remember\n",
-        "import androidx.compose.runtime.remember\nimport androidx.compose.runtime.mutableIntStateOf\nimport androidx.compose.runtime.saveable.rememberSaveable\n",
+        "import androidx.compose.runtime.remember\nimport androidx.compose.runtime.getValue\nimport androidx.compose.runtime.setValue\nimport androidx.compose.runtime.mutableIntStateOf\nimport androidx.compose.runtime.saveable.rememberSaveable\n",
         1,
     )
     settings_source = settings_source.replace(
