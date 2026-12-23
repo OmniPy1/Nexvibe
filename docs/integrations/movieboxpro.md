@@ -1,23 +1,30 @@
-# MovieBoxPro connection in Nexvibe
+# MovieBoxPro integration
 
-## Current behavior
+## What is implemented
 
-The Media Servers screen exposes a MovieBoxPro entry. It opens the official HTTPS site or the official third-party-app guide in the user's system browser. Login, Google authorization, cookies, account security, and any VIP state remain entirely under MovieBoxPro's control. Nexvibe does not ask for MovieBoxPro credentials, read browser cookies, persist site tokens, or claim an account is connected.
+Nexvibe has a MovieBoxPro section in the home feed. On Android it renders `https://www.movieboxpro.app/` in an embedded Android WebView; on iOS it uses WKWebView. The section remains within Nexvibe and the website supplies its own movie and TV catalog, search, account interface, and web player. Users can navigate back, forward, and refresh within the Android section.
 
-## Why this is not registered as a ServerProvider
+The Media Servers settings page also exposes the MovieBoxPro entry and the official third-party-app guide.
 
-Nexvibe's ServerProvider contract requires a verified server protocol for libraries, item details, stream candidates, playback preparation, and optional watch-state synchronization. MovieBoxPro's public help points to its third-party-app article, but the technical contract could not be independently retrieved or verified. A provider that returned fabricated libraries or guessed endpoints would be misleading and unsafe.
+The supplied MovieBoxPro article (article 31) demonstrates adding the website URL to a third-party app, then opening the site, signing in with Google if required, finding a title, and playing it. It does not specify a native server API or SDK.
 
-## Requirements for a native provider
+## Important boundaries
 
-A native provider can be added when MovieBoxPro supplies or confirms a supported integration contract covering:
+This is a website-backed in-app integration, not a native `ServerProvider`. MovieBoxPro titles are shown within the MovieBoxPro home section, not merged into Nexvibe's native TMDB metadata rails, native search index, native detail/episode models, Media3 stream pipeline, or Nexvibe watch-progress system.
 
-- Authorized account or device-code sign-in for third-party clients.
-- Session and token storage/renewal requirements.
-- Catalog, search, title, season, and episode APIs.
-- Playback/source resolution and permitted player requirements.
-- Audio/subtitle selection, quality and VIP entitlement semantics.
-- Watch progress and favorites APIs, if supported.
-- Rate limits, client identification, and supported app/platform requirements.
+The MovieBoxPro website retains responsibility for authentication, VIP/subscription state, catalog access, and playback. Nexvibe does not read browser cookies, extract tokens, collect Google passwords, spoof browser identity, call guessed private endpoints, or bypass subscription or DRM controls.
 
-Once those details are available, implement a real ServerProvider, add contract tests with sanitized fixtures, and verify playback on-device. Do not reverse-engineer private endpoints or extract tokens from the browser session.
+Google may restrict OAuth sign-in inside embedded WebViews. The site may therefore require a supported browser or official MovieBoxPro sign-in flow on some devices. A native Google Credential Manager button would only authenticate a Google identity; it cannot create a MovieBoxPro session without a MovieBoxPro-authorized OAuth client and account-linking exchange.
+
+## Requirements for a full native provider
+
+A true native provider can be implemented only when MovieBoxPro supplies or confirms a supported contract covering:
+
+- Authorized third-party account/device-code sign-in, including the Google account-linking exchange.
+- Session token format, secure storage, renewal, and revocation.
+- Catalog, search, details, seasons, episodes, and metadata endpoints.
+- Playback/source resolution, allowed player requirements, quality tiers, and VIP entitlement semantics.
+- Subtitle/audio track discovery, watch progress, and favorites APIs if supported.
+- Client identification, rate limits, device limits, and third-party app requirements.
+
+With that contract, Nexvibe can implement a real `ServerProvider`, map titles into native home catalogs, route authorized streams through Media3, and synchronize supported user state. Do not reverse-engineer private endpoints or copy tokens from a browser session.
