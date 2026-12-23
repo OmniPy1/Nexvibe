@@ -84,7 +84,7 @@ internal fun MovieBoxProConnectSheet(onDismiss: () -> Unit) {
                 onClick = { openOfficialPage(THIRD_PARTY_GUIDE_URL) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(NuvioTokens.Space.s52),
+                    .height(NuvioTokens.Space.s48),
                 shape = tokens.shapes.button,
             ) {
                 Text("Third-party integration guide")
