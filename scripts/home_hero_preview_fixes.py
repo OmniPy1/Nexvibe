@@ -255,3 +255,4 @@ patch(
 
 print("Portrait poster restored on phones; duplicate fade removed; autoplay trailers now fit their true aspect ratio.")
 # Rebuild trigger: validate the corrected trailer fit behavior against source checks.
+# Rebuild trigger: validate current Theme Studio and Media3 FIT changes with plugin-resolution retry.
