@@ -54,13 +54,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Collapse rapid pushes onto the latest commit
+        id: headgate
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Overlay fixes often land seconds apart. Wait briefly and build only
+          # the commit that is still the branch tip, so superseded pushes do
+          # not each spend a runner on Gradle.
+          sleep 50
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}" --jq .sha)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo "This push (${GITHUB_SHA}) was superseded by ${tip}. Skipping the Android build."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v7
+        if: steps.headgate.outputs.proceed != 'false'
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Find the newest project ZIP and select the Android app
         id: source
+        if: steps.headgate.outputs.proceed != 'false'
         env:
           ZIP_INPUT: ${{ inputs.zip_file }}
           BEFORE_SHA: ${{ github.event.before }}
@@ -260,54 +281,63 @@ jobs:
           for name in sorted(required_aars):
               print("Verified Android AAR:", name, "from", restored_aars[name])
           print("Applied source overlay directories:", overlay_count)
+          def run_overlay(script):
+              print("::group::Overlay " + script.name)
+              try:
+                  subprocess.check_call(["python3", str(script), str(project)])
+              except subprocess.CalledProcessError as exc:
+                  fail("Overlay failed: " + script.name + " (exit " + str(exc.returncode) + ")")
+              finally:
+                  print("::endgroup::")
+
           feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
           if feature_overlay_script.is_file():
-              subprocess.check_call(["python3", str(feature_overlay_script), str(project)])
+              run_overlay(feature_overlay_script)
           safe_mode_overlay_script = repo_root / "scripts" / "safe_mode_overlay.py"
           if safe_mode_overlay_script.is_file():
-              subprocess.check_call(["python3", str(safe_mode_overlay_script), str(project)])
+              run_overlay(safe_mode_overlay_script)
           phase2_overlay_script = repo_root / "scripts" / "phase2_overlay.py"
           if phase2_overlay_script.is_file():
-              subprocess.check_call(["python3", str(phase2_overlay_script), str(project)])
+              run_overlay(phase2_overlay_script)
           liquid_glass_overlay_archive = repo_root / "scripts" / "liquid_glass_overlay.py.gz"
           if liquid_glass_overlay_archive.is_file():
               liquid_glass_overlay_script = Path(tempfile.gettempdir()) / "liquid_glass_overlay.py"
               with liquid_glass_overlay_script.open("wb") as output:
                   subprocess.check_call(["gzip", "-dc", str(liquid_glass_overlay_archive)], stdout=output)
-              subprocess.check_call(["python3", str(liquid_glass_overlay_script), str(project)])
+              run_overlay(liquid_glass_overlay_script)
           liquid_glass_fixes = repo_root / "scripts" / "liquid_glass_compile_fixes.py"
           if liquid_glass_fixes.is_file():
-              subprocess.check_call(["python3", str(liquid_glass_fixes), str(project)])
+              run_overlay(liquid_glass_fixes)
           liquid_glass_coverage = repo_root / "scripts" / "liquid_glass_surface_coverage.py"
           if liquid_glass_coverage.is_file():
-              subprocess.check_call(["python3", str(liquid_glass_coverage), str(project)])
+              run_overlay(liquid_glass_coverage)
           theme_studio_archive = repo_root / "scripts" / "theme_studio_runtime_fixes.py.gz"
           if theme_studio_archive.is_file():
               theme_studio_script = Path(tempfile.gettempdir()) / "theme_studio_runtime_fixes.py"
               with theme_studio_script.open("wb") as output:
                   subprocess.check_call(["gzip", "-dc", str(theme_studio_archive)], stdout=output)
-              subprocess.check_call(["python3", str(theme_studio_script), str(project)])
+              run_overlay(theme_studio_script)
           hero_preview_fixes = repo_root / "scripts" / "home_hero_preview_fixes.py"
           if hero_preview_fixes.is_file():
-              subprocess.check_call(["python3", str(hero_preview_fixes), str(project)])
+              run_overlay(hero_preview_fixes)
           poster_trailer_quality_overlay = repo_root / "scripts" / "poster_trailer_quality_overlay.py"
           if poster_trailer_quality_overlay.is_file():
-              subprocess.check_call(["python3", str(poster_trailer_quality_overlay), str(project)])
+              run_overlay(poster_trailer_quality_overlay)
           trailer_hardening = repo_root / "scripts" / "trailer_extraction_hardening.py"
           if trailer_hardening.is_file():
-              subprocess.check_call(["python3", str(trailer_hardening), str(project)])
+              run_overlay(trailer_hardening)
           poster_related_overlay = repo_root / "scripts" / "poster_related_items_overlay.py"
           if poster_related_overlay.is_file():
-              subprocess.check_call(["python3", str(poster_related_overlay), str(project)])
+              run_overlay(poster_related_overlay)
           final_poster_cast_overlay = repo_root / "scripts" / "final_poster_cast_recommendations.py"
           if final_poster_cast_overlay.is_file():
-              subprocess.check_call(["python3", str(final_poster_cast_overlay), str(project)])
+              run_overlay(final_poster_cast_overlay)
           stability_repair_overlay = repo_root / "scripts" / "nexvibe_stability_repair_overlay.py"
           if stability_repair_overlay.is_file():
-              subprocess.check_call(["python3", str(stability_repair_overlay), str(project)])
+              run_overlay(stability_repair_overlay)
           phase3_feature_overlay = repo_root / "scripts" / "phase3_feature_completion_overlay.py"
           if phase3_feature_overlay.is_file():
-              subprocess.check_call(["python3", str(phase3_feature_overlay), str(project)])
+              run_overlay(phase3_feature_overlay)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
@@ -317,6 +347,13 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               print("selected=true",file=f)
           PY
+
+
+      - name: Guard assembled Kotlin before Gradle
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/assembled_source_guard.py" "$PROJECT_DIR" "$GITHUB_WORKSPACE/scripts/nexvibe_stability_repair_overlay.py"
 
       - name: Capture applied Liquid Glass sources for review
         if: steps.source.outputs.selected == 'true'
