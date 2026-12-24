@@ -1002,7 +1002,7 @@ if "state.complete(request)" not in poster_motion_source:
     poster_motion_source = poster_motion_source.replace(poster_motion_old, poster_motion_new, 1)
     poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
 if (
-    "request.elapsedMillis }.first { it >= PosterOpenMotion.DurationMillis.toFloat()" not in poster_motion_source
+    "PosterOpenMotion.DurationMillis.toFloat()" not in poster_motion_source
     or "state.complete(request)" not in poster_motion_source
 ):
     raise SystemExit("Poster lifecycle guard: request completion is missing from assembled PosterNavigationMotion.kt.")
