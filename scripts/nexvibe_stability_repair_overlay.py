@@ -1064,9 +1064,22 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
 }"""
 if robolectric_mirror_config not in robolectric_build_source:
-    if "# Nexvibe CI: keep Robolectric's runtime SDK fetches on the reachable Maven Central mirror." in robolectric_build_source:
+    if "# Keep Robolectric runtime SDK downloads on the same reachable Maven Central mirror
+# used for Gradle dependency resolution. Robolectric's fetcher bypasses Gradle repositories.
+robolectric_build_path = ROOT / "composeApp/build.gradle.kts"
+if not robolectric_build_path.is_file():
+    raise SystemExit("Robolectric mirror guard: composeApp/build.gradle.kts is missing.")
+robolectric_build_source = robolectric_build_path.read_text(encoding="utf-8")
+robolectric_marker = "// Nexvibe CI: route Robolectric runtime SDK downloads through Google-hosted Maven Central."
+robolectric_mirror_config = """// Nexvibe CI: route Robolectric runtime SDK downloads through Google-hosted Maven Central.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.id", "GoogleHostedMavenCentral")
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+}"""
+if robolectric_mirror_config not in robolectric_build_source:
+    if robolectric_marker in robolectric_build_source:
         raise SystemExit("Robolectric mirror guard: conflicting or incomplete configuration already exists.")
-    robolectric_build_source = robolectric_build_source.rstrip() + "\\n\\n" + robolectric_mirror_config + "\\n"
+    robolectric_build_source = robolectric_build_source.rstrip() + "\n\n" + robolectric_mirror_config + "\n"
     robolectric_build_path.write_text(robolectric_build_source, encoding="utf-8")
 if (
     'systemProperty("robolectric.dependency.repo.id", "GoogleHostedMavenCentral")' not in robolectric_build_source
