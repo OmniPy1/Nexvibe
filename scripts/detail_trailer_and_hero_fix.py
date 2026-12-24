@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Start the detail trailer five seconds after open, and drop the hero lower.
 
-The hero already resolves YouTube trailers, but it starts immediately and the
-poster never holds. This waits five seconds, then resolves. It also makes the
-detail and home heroes tall enough that the art and Play sit in the lower half
-of the phone, matching the feedback that the card was sitting too high.
+Some overlays leave the hero on a direct-URL-only path, so a YouTube-only
+title never leaves the poster. This waits five seconds, then resolves a direct
+URL or a YouTube clip. It also raises the detail and home hero heights so the
+art and Play sit lower on the phone.
 """
 from pathlib import Path
 import sys
@@ -37,65 +37,82 @@ def patch(rel: str, old: str, new: str, label: str) -> bool:
     return True
 
 
-# Five-second hold before the trailer starts. The existing effect already
-# resolves a direct URL or a YouTube clip; we only insert the delay.
-OLD_EFFECT_START = """                LaunchedEffect(meta.id, heroTrailerPlaybackEnabled, heroTrailerCandidate, deferredMetaWorkAllowed, isLeavingDetails) {
+# Version A: direct-URL-only effect (what the last build produced).
+DIRECT_ONLY = """                LaunchedEffect(meta.id, heroTrailerPlaybackEnabled, heroTrailerCandidate, deferredMetaWorkAllowed, isLeavingDetails) {
                     if (!deferredMetaWorkAllowed || !heroTrailerPlaybackEnabled || isLeavingDetails ||
                         heroTrailerCandidate == null || heroTrailerFinished) return@LaunchedEffect
-                    val source = try {"""
+                    val source = heroTrailerCandidate.directPlaybackUrlOrNull()
+                        ?.let { TrailerPlaybackSource(videoUrl = it) }
+                    if (source == null || source.videoUrl.isBlank()) advancePreview()
+                    else heroTrailerPlaybackSource = source
+                }"""
 
-NEW_EFFECT_START = """                LaunchedEffect(meta.id, heroTrailerPlaybackEnabled, heroTrailerCandidate, deferredMetaWorkAllowed, isLeavingDetails) {
+# Version B: already has YouTube resolve, just needs the delay.
+YOUTUBE_NO_DELAY = """                LaunchedEffect(meta.id, heroTrailerPlaybackEnabled, heroTrailerCandidate, deferredMetaWorkAllowed, isLeavingDetails) {
+                    if (!deferredMetaWorkAllowed || !heroTrailerPlaybackEnabled || isLeavingDetails ||
+                        heroTrailerCandidate == null || heroTrailerFinished) return@LaunchedEffect
+                    val source = try {
+                        heroTrailerCandidate.url?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
+                            ?: kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                                TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
+                            }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) { null }
+                    if (source == null || source.videoUrl.isBlank()) advancePreview()
+                    else heroTrailerPlaybackSource = source
+                }"""
+
+DELAYED = """                LaunchedEffect(meta.id, heroTrailerPlaybackEnabled, heroTrailerCandidate, deferredMetaWorkAllowed, isLeavingDetails) {
                     if (!deferredMetaWorkAllowed || !heroTrailerPlaybackEnabled || isLeavingDetails ||
                         heroTrailerCandidate == null || heroTrailerFinished) return@LaunchedEffect
                     // Poster holds for five seconds, then the preview starts on its own.
                     kotlinx.coroutines.delay(5_000)
                     if (isLeavingDetails || heroTrailerFinished) return@LaunchedEffect
-                    val source = try {"""
+                    val source = try {
+                        heroTrailerCandidate.directPlaybackUrlOrNull()?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
+                            ?: heroTrailerCandidate.url?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
+                            ?: kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                                TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
+                            }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) { null }
+                    if (source == null || source.videoUrl.isBlank()) advancePreview()
+                    else heroTrailerPlaybackSource = source
+                }"""
 
-patch(DETAIL, OLD_EFFECT_START, NEW_EFFECT_START, "five second trailer delay")
+applied = patch(DETAIL, DIRECT_ONLY, DELAYED, "five second delay over direct-only effect")
+if not applied:
+    patch(DETAIL, YOUTUBE_NO_DELAY, DELAYED, "five second delay over youtube effect")
 
-# Detail hero taller so the art and Play sit lower on the phone.
-# nuvio_hero_blend may have set 1.12f; base is 1.33f. Either way, go to 1.55f.
+# Detail hero taller so the art and Play sit lower.
 for old_height in [
     "        (maxWidth * 1.12f).coerceIn(400.dp, 500.dp)",
     "        (maxWidth * 1.33f).coerceIn(420.dp, 760.dp)",
     "        (maxWidth * 1.45f).coerceIn(420.dp, 720.dp)",
+    "        (maxWidth * 1.55f).coerceIn(480.dp, 820.dp)",
 ]:
-    if patch(
-        HERO,
-        old_height,
-        "        (maxWidth * 1.55f).coerceIn(480.dp, 820.dp)",
-        f"detail hero taller from {old_height.strip()}",
-    ):
+    if patch(HERO, old_height, "        (maxWidth * 1.55f).coerceIn(480.dp, 820.dp)", f"detail hero from {old_height.strip()}"):
         break
 
-# Home hero covers more of the viewport so the card sits lower.
-# nuvio may set 0.62; base is 0.82. Go to 0.74 only if that is what previous
-# feedback asked, but the latest feedback wants it lower/taller, so 0.86.
+# Home hero covers more of the viewport.
 for old_ratio in [
     "private const val MOBILE_HERO_VIEWPORT_RATIO = 0.62f",
     "private const val MOBILE_HERO_VIEWPORT_RATIO = 0.74f",
     "private const val MOBILE_HERO_VIEWPORT_RATIO = 0.82f",
+    "private const val MOBILE_HERO_VIEWPORT_RATIO = 0.86f",
 ]:
-    if patch(
-        HOME,
-        old_ratio,
-        "private const val MOBILE_HERO_VIEWPORT_RATIO = 0.86f",
-        f"home hero taller from {old_ratio}",
-    ):
+    if patch(HOME, old_ratio, "private const val MOBILE_HERO_VIEWPORT_RATIO = 0.86f", f"home hero ratio from {old_ratio}"):
         break
 
 for old_max in [
     "private const val MOBILE_HERO_MAX_HEIGHT_DP = 640f",
     "private const val MOBILE_HERO_MAX_HEIGHT_DP = 720f",
     "private const val MOBILE_HERO_MAX_HEIGHT_DP = 760f",
+    "private const val MOBILE_HERO_MAX_HEIGHT_DP = 820f",
 ]:
-    if patch(
-        HOME,
-        old_max,
-        "private const val MOBILE_HERO_MAX_HEIGHT_DP = 820f",
-        f"home hero max from {old_max}",
-    ):
+    if patch(HOME, old_max, "private const val MOBILE_HERO_MAX_HEIGHT_DP = 820f", f"home hero max from {old_max}"):
         break
 
 print("detail_trailer_and_hero_fix: done")
