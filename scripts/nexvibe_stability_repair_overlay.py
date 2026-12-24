@@ -1295,3 +1295,80 @@ patch(
                     val onHeroTrailerFinished: () -> Unit = {""",
     "shared phone/tablet selected-trailer error callback",
 )
+
+# Use only direct authorized media URLs for trailer playback. Keep YouTube identifiers for artwork/discovery only.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                val primaryClips = remember(meta.id, meta.trailers) {
+                    rankedHeroTrailers(meta.trailers.filter {
+                        AppFeaturePolicy.youTubeTrailerPlaybackEnabled || it.url != null
+                    }).take(4)
+                }""",
+    """                val primaryClips = remember(meta.id, meta.trailers) {
+                    rankedHeroTrailers(meta.trailers)
+                        .filter { it.directPlaybackUrlOrNull() != null }
+                        .take(4)
+                }""",
+    "details hero direct-media trailer candidates",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                val heroTrailerCandidates = remember(primaryClips, backup, extraClipSource) {
+                    (primaryClips + if (extraClipSource == null) emptyList() else backup).distinctBy { it.url ?: it.key }.take(7)
+                }""",
+    """                val heroTrailerCandidates = remember(primaryClips, backup, extraClipSource) {
+                    (primaryClips + if (extraClipSource == null) emptyList() else backup)
+                        .map { it.normalizedPreview() }
+                        .filter { it.directPlaybackUrlOrNull() != null }
+                        .distinctBy { it.directPlaybackUrlOrNull() }
+                        .take(7)
+                }""",
+    "details combined direct-media candidates",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                    val source = try {
+                        heroTrailerCandidate.url?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
+                            ?: kotlinx.coroutines.withTimeoutOrNull(35_000L) {
+                                TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
+                            }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) { null }""",
+    """                    val source = heroTrailerCandidate.directPlaybackUrlOrNull()
+                        ?.let { TrailerPlaybackSource(videoUrl = it) }""",
+    "details preview direct native media only",
+)
+
+# The selected trailer is rendered by the existing portrait hero. The popup remains only for a clear unavailable-source notice.
+meta_details_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt"
+meta_details_source = meta_details_path.read_text(encoding="utf-8")
+resolve_start = "                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id, inAppTrailerPlaybackEnabled, uriHandler) {"
+resolve_end = "                val primaryVideoId = seriesStreamVideoId ?: seriesAction?.videoId ?: meta.id"
+start_index = meta_details_source.find(resolve_start)
+end_index = meta_details_source.find(resolve_end, start_index)
+if start_index < 0 or end_index < 0:
+    raise SystemExit("Details trailer resolver boundaries were not found.")
+replacement = """                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id, inAppTrailerPlaybackEnabled, uriHandler) {
+                    { trailer ->
+                        if (!inAppTrailerPlaybackEnabled) {
+                            runCatching { uriHandler.openUri(trailer.youtubePlaybackUrl()) }
+                        } else {
+                            val directUrl = trailer.directPlaybackUrlOrNull()
+                            trailerRequestToken += 1
+                            selectedTrailer = trailer
+                            trailerPlaybackSource = directUrl?.let { TrailerPlaybackSource(videoUrl = it) }
+                            trailerLoading = false
+                            trailerErrorMessage = if (directUrl == null) {
+                                getString(Res.string.trailer_no_playable_stream)
+                            } else {
+                                null
+                            }
+                        }
+                    }
+                }
+"""
+meta_details_source = meta_details_source[:start_index] + replacement + meta_details_source[end_index:]
+meta_details_path.write_text(meta_details_source, encoding="utf-8")
