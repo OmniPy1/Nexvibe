@@ -802,8 +802,15 @@ patch(
     """        if (incoming && request != null) {
             snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
             request.revealContent()
+            // Wait for the complete NavDisplay transition, not only the artwork
+            // clock, before removing transition metadata and releasing the source.
+            snapshotFlow { request.elapsedMillis }.first {
+                it >= PosterOpenMotion.DurationMillis.toFloat()
+            }
+            snapshotFlow { transition.isRunning }.first { !it }
+            state.complete(request)
         }""",
-    "keep poster lifecycle state until NavDisplay disposes source",
+    "complete poster navigation after the full measured transition settles",
 )
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt",
