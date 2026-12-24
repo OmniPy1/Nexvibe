@@ -1127,3 +1127,129 @@ if (
 poster_artwork_path.write_text(poster_artwork_source, encoding="utf-8")
 print("Fixed poster artwork layer ownership: the source card owns composition lifetime; the active request owns the lift.")
 
+
+
+# Nexvibe trailer preview frame consistency: the card and player share one canvas.
+# Trailer thumbnails are already 16:9; lock the playback sheet to that same frame.
+# The shared edge-fade modifier keeps the preview and its playing state visually aligned.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
+    "import androidx.compose.ui.graphics.Color\\n",
+    "import androidx.compose.ui.draw.drawWithCache\\nimport androidx.compose.ui.graphics.Brush\\nimport androidx.compose.ui.graphics.Color\\n",
+    "trailer preview edge-fade imports",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
+    "import org.jetbrains.compose.resources.stringResource\\n",
+    """import org.jetbrains.compose.resources.stringResource
+
+internal const val TrailerPreviewAspectRatio = 16f / 9f
+
+/** Keep trailer thumbnails and their playing state visually consistent. */
+internal fun Modifier.trailerPreviewEdgeFade(): Modifier = drawWithCache {
+    val edgeFade = Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.00f to Color.Black.copy(alpha = 0.34f),
+            0.18f to Color.Transparent,
+            0.82f to Color.Transparent,
+            1.00f to Color.Black.copy(alpha = 0.46f),
+        ),
+        startY = 0f,
+        endY = size.height.coerceAtLeast(1f),
+    )
+    onDrawWithContent {
+        drawContent()
+        drawRect(edgeFade)
+    }
+}
+""",
+    "shared trailer preview frame and vertical fade",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
+    """                resizeMode = PlayerResizeMode.Fit,
+            )""",
+    """                resizeMode = if (onExitFullscreen == null) PlayerResizeMode.Zoom else PlayerResizeMode.Fit,
+                showPreviewEdgeFade = onExitFullscreen == null,
+            )""",
+    "preview playback crop and edge-fade mode",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
+    """    state: TrailerPlaybackState,
+    resizeMode: PlayerResizeMode,
+) {""",
+    """    state: TrailerPlaybackState,
+    resizeMode: PlayerResizeMode,
+    showPreviewEdgeFade: Boolean,
+) {""",
+    "trailer playback edge-fade parameter",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
+    """        modifier = Modifier.fillMaxSize(),
+        playWhenReady = state.playWhenReady""",
+    """        modifier = Modifier.fillMaxSize().then(
+            if (showPreviewEdgeFade) Modifier.trailerPreviewEdgeFade() else Modifier
+        ),
+        playWhenReady = state.playWhenReady""",
+    "apply the shared top and bottom fade to trailer playback",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt",
+    "import com.nexvibe.app.features.trailer.TrailerPlayer\\n",
+    "import com.nexvibe.app.features.trailer.TrailerPlayer\\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\\n",
+    "trailer popup shared aspect-ratio import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt",
+    """                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(playbackState.snapshot.let { snapshot ->
+                        if (snapshot.videoWidth > 0 && snapshot.videoHeight > 0)
+                            snapshot.videoWidth.toFloat() / snapshot.videoHeight else 16f / 9f
+                    }),""",
+    """                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(TrailerPreviewAspectRatio)
+                    .clip(RoundedCornerShape(16.dp)),""",
+    "lock trailer playback to preview-card aspect ratio and rounded frame",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
+    "import com.nexvibe.app.features.details.MetaTrailer\\n",
+    "import com.nexvibe.app.features.details.MetaTrailer\\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\\nimport com.nexvibe.app.features.trailer.trailerPreviewEdgeFade\\n",
+    "trailer cards shared frame and fade imports",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
+    ".aspectRatio(16f / 9f)",
+    ".aspectRatio(TrailerPreviewAspectRatio)",
+    "use shared trailer preview aspect ratio",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
+    """                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.2f))
+            )""",
+    """                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.2f))
+                .trailerPreviewEdgeFade()
+            )""",
+    "add the same top and bottom fade to trailer preview cards",
+)
+
+# Guard the final source shape so a later change cannot silently restore per-video sizing.
+trailer_player = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt").read_text(encoding="utf-8")
+trailer_popup = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt").read_text(encoding="utf-8")
+trailer_cards = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt").read_text(encoding="utf-8")
+if (
+    "internal const val TrailerPreviewAspectRatio = 16f / 9f" not in trailer_player
+    or "showPreviewEdgeFade = onExitFullscreen == null" not in trailer_player
+    or ".aspectRatio(TrailerPreviewAspectRatio)" not in trailer_popup
+    or "playbackState.snapshot.let { snapshot ->" in trailer_popup
+    or ".aspectRatio(TrailerPreviewAspectRatio)" not in trailer_cards
+    or ".trailerPreviewEdgeFade()" not in trailer_cards
+):
+    raise SystemExit("Trailer frame consistency guard failed.")
+print("Verified fixed 16:9 trailer playback frame and matching top/bottom card fades.")
