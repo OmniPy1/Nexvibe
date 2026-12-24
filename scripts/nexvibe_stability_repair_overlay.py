@@ -1509,3 +1509,23 @@ if (
 if meta_final.count("onHeroTrailerError = onSelectedTrailerHeroError,") != 2:
     raise SystemExit("Both phone and tablet trailer hero error paths must use the shared callback.")
 print("Verified direct-media-only trailers, one active hero player lease, and shared portrait hero playback.")
+# Do not leak trailer failures into an external player: keep the complete trailer experience in-house.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                                onOpenExternal = selectedTrailer?.let { trailer ->
+                                    {
+                                        val target = trailer.url ?: trailer.youtubePlaybackUrl()
+                                        val link = target.takeIf { it.startsWith("https://") }
+                                            ?: trailerSearchLink(meta.name, meta.releaseInfo)
+                                        runCatching { uriHandler.openUri(link) }.onSuccess {
+                                            trailerRequestToken += 1
+                                            selectedTrailer = null
+                                            trailerPlaybackSource = null
+                                            trailerLoading = false
+                                        }
+                                        Unit
+                                    }
+                                },""",
+    "                                onOpenExternal = null,",
+    "keep trailer error handling inside Nexvibe",
+)
