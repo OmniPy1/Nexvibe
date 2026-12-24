@@ -768,9 +768,9 @@ patch(
 # the source shelf. Let the outgoing entry's disposal complete the request.
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
-    "import androidx.compose.runtime.Composable\\n",
-    "import androidx.compose.runtime.Composable\\n"
-    "import androidx.compose.runtime.DisposableEffect\\n",
+    "import androidx.compose.runtime.Composable\n",
+    "import androidx.compose.runtime.Composable\n"
+    "import androidx.compose.runtime.DisposableEffect\n",
     "poster transition disposal lifecycle import",
 )
 patch(
