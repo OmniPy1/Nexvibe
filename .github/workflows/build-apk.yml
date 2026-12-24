@@ -368,6 +368,9 @@ jobs:
           artwork_hd = repo_root / "scripts" / "artwork_hd_fix.py"
           if artwork_hd.is_file():
               run_overlay(artwork_hd)
+          hero_sharp = repo_root / "scripts" / "hero_sharp_fix.py"
+          if hero_sharp.is_file():
+              run_overlay(hero_sharp)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
