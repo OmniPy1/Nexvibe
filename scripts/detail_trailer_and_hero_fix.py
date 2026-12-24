@@ -54,7 +54,7 @@ YOUTUBE_NO_DELAY = """                LaunchedEffect(meta.id, heroTrailerPlaybac
                     val source = try {
                         heroTrailerCandidate.url?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
                             ?: kotlinx.coroutines.withTimeoutOrNull(8_000L) {
-                                TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
+                                com.nexvibe.app.features.trailer.TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
                             }
                     } catch (cancel: kotlinx.coroutines.CancellationException) {
                         throw cancel
@@ -73,7 +73,7 @@ DELAYED = """                LaunchedEffect(meta.id, heroTrailerPlaybackEnabled,
                         heroTrailerCandidate.directPlaybackUrlOrNull()?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
                             ?: heroTrailerCandidate.url?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(videoUrl = it) }
                             ?: kotlinx.coroutines.withTimeoutOrNull(8_000L) {
-                                TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
+                                com.nexvibe.app.features.trailer.TrailerPlaybackResolver.resolveFromYouTubeUrl(heroTrailerCandidate.youtubePlaybackUrl())
                             }
                     } catch (cancel: kotlinx.coroutines.CancellationException) {
                         throw cancel
@@ -114,5 +114,18 @@ for old_max in [
 ]:
     if patch(HOME, old_max, "private const val MOBILE_HERO_MAX_HEIGHT_DP = 820f", f"home hero max from {old_max}"):
         break
+
+
+# If a previous pass left an unqualified name, qualify it so the compile succeeds.
+detail_path = ROOT / DETAIL
+if detail_path.is_file():
+    text = detail_path.read_text(encoding="utf-8")
+    bare = "TrailerPlaybackResolver.resolveFromYouTubeUrl"
+    fq = "com.nexvibe.app.features.trailer.TrailerPlaybackResolver.resolveFromYouTubeUrl"
+    if bare in text and fq not in text:
+        detail_path.write_text(text.replace(bare, fq), encoding="utf-8")
+        print("qualified bare TrailerPlaybackResolver")
+    elif fq in text:
+        print("resolver already qualified")
 
 print("detail_trailer_and_hero_fix: done")
