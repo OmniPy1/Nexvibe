@@ -1372,3 +1372,140 @@ replacement = """                val resolveTrailer: (MetaTrailer) -> Unit = rem
 """
 meta_details_source = meta_details_source[:start_index] + replacement + meta_details_source[end_index:]
 meta_details_path.write_text(meta_details_source, encoding="utf-8")
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt",
+    "import com.nexvibe.app.features.details.rankedHeroTrailers\\n",
+    "import com.nexvibe.app.features.details.directPlaybackUrlOrNull\\nimport com.nexvibe.app.features.details.rankedHeroTrailers\\n",
+    "home hero direct media extension import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt",
+    """    val candidates = remember(clips) {
+        rankedHeroTrailers(clips.filter { it.url != null || AppFeaturePolicy.youTubeTrailerPlaybackEnabled })
+    }""",
+    """    val candidates = remember(clips) {
+        rankedHeroTrailers(clips).filter { it.directPlaybackUrlOrNull() != null }
+    }""",
+    "home hero direct-native trailer candidates",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt",
+    """        source = try {
+            clip.url?.takeIf { it.isNotBlank() }?.let { TrailerPlaybackSource(it) }
+                ?: kotlinx.coroutines.withTimeoutOrNull(4500L) {
+                    TrailerPlaybackResolver.resolveFromYouTubeUrl(clip.youtubePlaybackUrl())
+                }
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+        catch (_: Exception) { null }""",
+    """        source = clip.directPlaybackUrlOrNull()?.let { TrailerPlaybackSource(it) }""",
+    "home hero direct-native media resolution",
+)
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt",
+    "            useYoutubeChunkedPlayback = true,",
+    "            useYoutubeChunkedPlayback = false,",
+    "disable YouTube-specific transport for native trailer sources",
+)
+
+# Single active trailer lease across home, phone-detail, and tablet-detail hero surfaces.
+coordinator_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlaybackState.kt"
+coordinator_source = coordinator_path.read_text(encoding="utf-8")
+coordinator_decl = """internal object TrailerPlaybackCoordinator {
+    private var ownerState by mutableStateOf<Any?>(null)
+    val activeOwner: Any? get() = ownerState
+
+    fun claim(owner: Any) {
+        ownerState = owner
+    }
+
+    fun release(owner: Any) {
+        if (ownerState === owner) ownerState = null
+    }
+}"""
+if "internal object TrailerPlaybackCoordinator" not in coordinator_source:
+    coordinator_source = coordinator_source.rstrip() + "\\n\\n" + coordinator_decl + "\\n"
+coordinator_path.write_text(coordinator_source, encoding="utf-8")
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt",
+    """    if (!playWhenReady || !resumed || !com.nexvibe.app.core.ui.LocalScreenActive.current) return
+    androidx.compose.runtime.key(owner, sourceUrl, sourceAudioUrl) {""",
+    """    val screenActive = com.nexvibe.app.core.ui.LocalScreenActive.current
+    val playbackOwner = remember { Any() }
+    val activePlaybackOwner = com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.activeOwner
+    val canOwnPlayback = playWhenReady && resumed && screenActive
+    LaunchedEffect(playbackOwner, canOwnPlayback, activePlaybackOwner) {
+        if (!canOwnPlayback) {
+            com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.release(playbackOwner)
+        } else if (activePlaybackOwner == null || activePlaybackOwner === playbackOwner) {
+            com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.claim(playbackOwner)
+        }
+    }
+    DisposableEffect(playbackOwner) {
+        onDispose { com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.release(playbackOwner) }
+    }
+    if (!canOwnPlayback ||
+        com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.activeOwner !== playbackOwner
+    ) return
+    androidx.compose.runtime.key(owner, sourceUrl, sourceAudioUrl) {""",
+    "single active trailer player lease across all hero surfaces",
+)
+
+# Focused regression coverage for the no-key direct-media policy.
+test_path = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/details/HeroTrailerSelectorTest.kt"
+test_path.parent.mkdir(parents=True, exist_ok=True)
+test_path.write_text("""package com.nexvibe.app.features.details
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class HeroTrailerSelectorTest {
+    @Test
+    fun youtubeVideoIdIsNotNativeMedia() {
+        val trailer = MetaTrailer("youtube", "abcdefghijk", "Official trailer", "YouTube")
+        assertNull(trailer.directPlaybackUrlOrNull())
+    }
+
+    @Test
+    fun youtubeWatchUrlIsNotNativeMedia() {
+        val trailer = MetaTrailer(
+            id = "youtube-url",
+            key = "abcdefghijk",
+            name = "Official trailer",
+            site = "YouTube",
+            url = "https://www.youtube.com/watch?v=abcdefghijk",
+        )
+        assertNull(trailer.directPlaybackUrlOrNull())
+    }
+
+    @Test
+    fun directAdaptiveAndProgressiveMediaAreEligible() {
+        val urls = listOf(
+            "https://cdn.example.test/trailer.m3u8",
+            "https://cdn.example.test/trailer.mp4",
+            "https://cdn.example.test/trailer.mpd",
+        )
+        val actual = urls.mapIndexed { index, url ->
+            MetaTrailer("direct-$index", url, "Direct trailer", "Direct").directPlaybackUrlOrNull()
+        }
+        assertEquals(urls, actual)
+    }
+}
+""", encoding="utf-8")
+
+meta_final = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt").read_text(encoding="utf-8")
+home_final = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt").read_text(encoding="utf-8")
+android_player_final = (ROOT / "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt").read_text(encoding="utf-8")
+if (
+    "onHeroTrailerError = onSelectedTrailerHeroError," not in meta_final
+    or "heroTrailerFinished = false" not in meta_final
+    or "TrailerPlaybackResolver.resolveFromYouTubeUrl" in meta_final
+    or "TrailerPlaybackResolver.resolveFromYouTubeUrl" in home_final
+    or "TrailerPlaybackCoordinator.activeOwner" not in android_player_final
+    or "useYoutubeChunkedPlayback = false" not in android_player_final
+):
+    raise SystemExit("Unified native trailer playback integration guard failed.")
+if meta_final.count("onHeroTrailerError = onSelectedTrailerHeroError,") != 2:
+    raise SystemExit("Both phone and tablet trailer hero error paths must use the shared callback.")
+print("Verified direct-media-only trailers, one active hero player lease, and shared portrait hero playback.")
