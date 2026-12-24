@@ -344,6 +344,9 @@ jobs:
           ios27_glass = repo_root / "scripts" / "ios27_liquid_glass_studio_overlay.py"
           if ios27_glass.is_file():
               run_overlay(ios27_glass)
+          trailer_hero_fix = repo_root / "scripts" / "detail_trailer_and_hero_fix.py"
+          if trailer_hero_fix.is_file():
+              run_overlay(trailer_hero_fix)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
