@@ -1216,3 +1216,63 @@ patch(
     "avoid blocking fallback localization in ExoPlayer track refresh",
 )
 print("Removed UI-thread blocking resource lookups from episode rows, settings previews, rating labels, and player error callbacks.")
+
+
+# Runtime labels are rendered in multiple composables throughout the home and
+# detail screens. Resolve those localized strings in Compose, never with runBlocking.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking runtime-format resource import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "import org.jetbrains.compose.resources.stringResource\n",
+    "use composable runtime-format resource lookup",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    """internal fun formatRuntimeForDisplay(rawRuntime: String?): String? {""",
+    """@Composable
+internal fun formatRuntimeForDisplay(rawRuntime: String?): String? {""",
+    "make display runtime formatter compose-aware",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    """internal fun formatRuntimeFromMinutes(totalMinutes: Int): String {""",
+    """@Composable
+internal fun formatRuntimeFromMinutes(totalMinutes: Int): String {""",
+    "make minute runtime formatter compose-aware",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    """    return runBlocking {
+        when {
+            hours > 0 && minutes > 0 -> getString(Res.string.details_runtime_hours_minutes, hours, minutes)
+            hours > 0 -> getString(Res.string.details_runtime_hours_only, hours)
+            else -> getString(Res.string.details_runtime_minutes_only, minutes)
+        }
+    }""",
+    """    return when {
+        hours > 0 && minutes > 0 -> stringResource(Res.string.details_runtime_hours_minutes, hours, minutes)
+        hours > 0 -> stringResource(Res.string.details_runtime_hours_only, hours)
+        else -> stringResource(Res.string.details_runtime_minutes_only, minutes)
+    }""",
+    "resolve runtime labels without blocking the main thread",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    """    val runtimeLabel = remember(video.runtime) { video.runtime?.takeIf { it > 0 }?.let(::formatEpisodeRuntime) }""",
+    """    val runtimeLabel = video.runtime?.takeIf { it > 0 }?.let(::formatEpisodeRuntime)""",
+    "keep composable runtime formatting out of remember calculation",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    """private fun formatEpisodeRuntime(runtimeMinutes: Int): String {""",
+    """@Composable
+private fun formatEpisodeRuntime(runtimeMinutes: Int): String {""",
+    "resolve episode runtime labels within composition",
+)
+print("Removed blocking localized runtime formatting from home, detail, tablet, and episode surfaces.")
