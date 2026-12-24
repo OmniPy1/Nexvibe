@@ -1283,7 +1283,7 @@ patch(
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
     """    val runtimeLabel = remember(video.runtime) { video.runtime?.takeIf { it > 0 }?.let(::formatEpisodeRuntime) }""",
-    """    val runtimeLabel = video.runtime?.takeIf { it > 0 }?.let(::formatEpisodeRuntime)""",
+    """    val runtimeLabel = video.runtime?.takeIf { it > 0 }?.let { formatEpisodeRuntime(it) }""",
     "keep composable runtime formatting out of remember calculation",
 )
 patch(
