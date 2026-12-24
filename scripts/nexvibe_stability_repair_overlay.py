@@ -1127,3 +1127,449 @@ if (
 poster_artwork_path.write_text(poster_artwork_source, encoding="utf-8")
 print("Fixed poster artwork layer ownership: the source card owns composition lifetime; the active request owns the lift.")
 
+# Keep Compose resource reads inside composition. These helpers are reached while
+# building lazy episode rows and settings previews; runBlocking here can stall frames.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking episode-label resource import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "",
+    "remove blocking episode-label getString import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    """private fun Int.label(): String =
+    if (this <= 0) {
+        runBlocking { getString(Res.string.episodes_specials) }
+    } else {
+        runBlocking { getString(Res.string.episodes_season, this@label) }
+    }
+
+private fun MetaVideo.episodeBadge(): String =
+    when {
+        episode != null || season != null ->
+            localizedSeasonEpisodeCode(seasonNumber = season, episodeNumber = episode).orEmpty()
+        else -> runBlocking { getString(Res.string.details_episode_badge_file) }
+    }""",
+    """@Composable
+private fun Int.label(): String =
+    if (this <= 0) {
+        stringResource(Res.string.episodes_specials)
+    } else {
+        stringResource(Res.string.episodes_season, this)
+    }
+
+@Composable
+private fun MetaVideo.episodeBadge(): String =
+    when {
+        episode != null || season != null ->
+            localizedSeasonEpisodeCode(seasonNumber = season, episodeNumber = episode).orEmpty()
+        else -> stringResource(Res.string.details_episode_badge_file)
+    }""",
+    "resolve episode labels through Compose resources without blocking the UI",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DebridSettingsPage.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "",
+    "remove blocking debrid template getString import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DebridSettingsPage.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking debrid template runBlocking import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DebridSettingsPage.kt",
+    """private fun templatePreview(value: String, defaultValue: String): String {
+    val defaultFormat = runBlocking { getString(Res.string.settings_debrid_template_default_format) }
+    val originalFormat = runBlocking { getString(Res.string.settings_debrid_template_original_format) }""",
+    """@Composable
+private fun templatePreview(value: String, defaultValue: String): String {
+    val defaultFormat = stringResource(Res.string.settings_debrid_template_default_format)
+    val originalFormat = stringResource(Res.string.settings_debrid_template_original_format)""",
+    "resolve debrid template preview labels through Compose resources",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "",
+    "remove blocking rating getString import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking rating runBlocking import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "import org.jetbrains.compose.resources.DrawableResource\n",
+    "import org.jetbrains.compose.resources.DrawableResource\nimport org.jetbrains.compose.resources.StringResource\n",
+    "support composable localized rating accessibility labels",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    """private data class RatingVisuals(
+    val source: String,
+    val displayName: String,
+    val logo: DrawableResource,""",
+    """private data class RatingVisuals(
+    val source: String,
+    val displayName: String,
+    val displayNameResource: StringResource? = null,
+    val logo: DrawableResource,""",
+    "defer localized rating source names to composition",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "contentDescription = visuals.displayName,",
+    "contentDescription = visuals.displayNameResource?.let { stringResource(it) } ?: visuals.displayName,",
+    "localize rating logo accessibility descriptions in composition",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    """        displayName = runBlocking { getString(Res.string.rating_audience_score) },
+        logo = Res.drawable.rating_audience_score,""",
+    """        displayName = "Audience score",
+        displayNameResource = Res.string.rating_audience_score,
+        logo = Res.drawable.rating_audience_score,""",
+    "avoid blocking initialization for audience rating label",
+)
+
+# Media3 calls Player.Listener.onPlayerError on the playback thread. Render a
+# useful immediate fallback, then resolve the localized message asynchronously.
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/player/PlayerEngine.android.kt",
+    "            latestOnError.value(runBlocking { error.toDisplayMessage() })",
+    """            val fallbackMessage = error.message?.takeIf { it.isNotBlank() } ?: error.errorCodeName
+            latestOnError.value(fallbackMessage)
+            coroutineScope.launch {
+                val localizedMessage = error.toDisplayMessage()
+                if (exoPlayer.playerError === error) {
+                    latestOnError.value(localizedMessage)
+                }
+            }""",
+    "resolve player error message asynchronously without blocking playback callbacks",
+)
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/player/PlayerEngine.android.kt",
+    """        val label = trackNameProvider.getTrackName(format).takeIf { it.isNotBlank() }
+            ?: runBlocking { getString(Res.string.compose_player_track_number, idx + 1) }""",
+    """        val label = trackNameProvider.getTrackName(format).takeIf { it.isNotBlank() }
+            ?: ("Track " + (idx + 1))""",
+    "avoid blocking fallback localization in ExoPlayer track refresh",
+)
+print("Removed UI-thread blocking resource lookups from episode rows, settings previews, rating labels, and player error callbacks.")
+
+
+# Runtime labels are rendered in multiple composables throughout the home and
+# detail screens. Resolve those localized strings in Compose, never with runBlocking.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking runtime-format resource import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "import org.jetbrains.compose.resources.stringResource\n",
+    "use composable runtime-format resource lookup",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    """internal fun formatRuntimeForDisplay(rawRuntime: String?): String? {""",
+    """@Composable
+internal fun formatRuntimeForDisplay(rawRuntime: String?): String? {""",
+    "make display runtime formatter compose-aware",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    """internal fun formatRuntimeFromMinutes(totalMinutes: Int): String {""",
+    """@Composable
+internal fun formatRuntimeFromMinutes(totalMinutes: Int): String {""",
+    "make minute runtime formatter compose-aware",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    """    return runBlocking {
+        when {
+            hours > 0 && minutes > 0 -> getString(Res.string.details_runtime_hours_minutes, hours, minutes)
+            hours > 0 -> getString(Res.string.details_runtime_hours_only, hours)
+            else -> getString(Res.string.details_runtime_minutes_only, minutes)
+        }
+    }""",
+    """    return when {
+        hours > 0 && minutes > 0 -> stringResource(Res.string.details_runtime_hours_minutes, hours, minutes)
+        hours > 0 -> stringResource(Res.string.details_runtime_hours_only, hours)
+        else -> stringResource(Res.string.details_runtime_minutes_only, minutes)
+    }""",
+    "resolve runtime labels without blocking the main thread",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    """    val runtimeLabel = remember(video.runtime) { video.runtime?.takeIf { it > 0 }?.let(::formatEpisodeRuntime) }""",
+    """    val runtimeLabel = video.runtime?.takeIf { it > 0 }?.let { formatEpisodeRuntime(it) }""",
+    "keep composable runtime formatting out of remember calculation",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    """private fun formatEpisodeRuntime(runtimeMinutes: Int): String {""",
+    """@Composable
+private fun formatEpisodeRuntime(runtimeMinutes: Int): String {""",
+    "resolve episode runtime labels within composition",
+)
+
+runtime_format_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt"
+runtime_format_source = runtime_format_path.read_text(encoding="utf-8")
+if "import androidx.compose.runtime.Composable" not in runtime_format_source:
+    package_line = "package com.nexvibe.app.features.details"
+    if package_line not in runtime_format_source:
+        raise SystemExit("Runtime format guard: package declaration is missing.")
+    runtime_format_source = runtime_format_source.replace(
+        package_line,
+        package_line + "\\n\\nimport androidx.compose.runtime.Composable",
+        1,
+    )
+runtime_format_path.write_text(runtime_format_source, encoding="utf-8")
+print("Removed blocking localized runtime formatting from home, detail, tablet, and episode surfaces.")
+
+
+# Compose-facing localized labels must not go through resourceString(), whose
+# compatibility path blocks with runBlocking. Keep synchronous helpers for
+# repository/notification callers, and use composable variants in UI trees.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/i18n/LocalizedUiText.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "import org.jetbrains.compose.resources.getString\nimport androidx.compose.runtime.Composable\nimport org.jetbrains.compose.resources.stringResource\n",
+    "add composable resource support for localized UI labels",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/i18n/LocalizedUiText.kt",
+    """fun localizedSeasonEpisodeCode(seasonNumber: Int?, episodeNumber: Int?): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            resourceString("S${seasonNumber} E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
+            }
+        episodeNumber != null ->
+            resourceString("E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_episode_only, episodeNumber)
+            }
+        else -> null
+    }""",
+    """fun localizedSeasonEpisodeCode(seasonNumber: Int?, episodeNumber: Int?): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            resourceString("S${seasonNumber} E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
+            }
+        episodeNumber != null ->
+            resourceString("E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_episode_only, episodeNumber)
+            }
+        else -> null
+    }
+
+@Composable
+fun localizedEpisodeTitleText(episodeTitle: String?, episodeNumber: Int? = null): String? {
+    val title = episodeTitle?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    val match = genericEpisodeTitleRegex.matchEntire(title) ?: return title
+    val number = match.groupValues[1].toIntOrNull() ?: episodeNumber ?: return title
+    return "${stringResource(Res.string.streams_episode_fallback_title)} $number"
+}
+
+@Composable
+fun localizedSeasonEpisodeCodeText(seasonNumber: Int?, episodeNumber: Int?): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            stringResource(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
+        episodeNumber != null ->
+            stringResource(Res.string.compose_player_episode_code_episode_only, episodeNumber)
+        else -> null
+    }
+
+@Composable
+fun localizedMediaTypeLabelText(type: String): String =
+    when (type.trim().lowercase()) {
+        "movie" -> stringResource(Res.string.media_movies)
+        "series" -> stringResource(Res.string.media_series)
+        "anime" -> stringResource(Res.string.media_anime)
+        "channel" -> stringResource(Res.string.media_channels)
+        "tv" -> stringResource(Res.string.media_tv)
+        else -> type.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    }""",
+    "add non-blocking composable localized label variants",
+)
+
+ui_label_replacements = {
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/ContinueWatchingText.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeContinueWatchingSection.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/EpisodeWatchedActionSheet.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeRow.kt": (
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeCard.kt": (
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/shuffle/EpisodeShuffleSheet.kt": (
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerOverlays.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/FoldControls.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerTimeline.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerControls.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerEpisodesPanel.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/streams/StreamsScreen.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/streams/StreamsTabletLayout.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/library/LibrarySavedContent.kt": (
+        ("localizedMediaTypeLabel", "localizedMediaTypeLabelText"),
+    ),
+}
+for relative_path, replacements in ui_label_replacements.items():
+    ui_path = ROOT / relative_path
+    if not ui_path.is_file():
+        raise SystemExit(f"Localized UI label guard: missing {relative_path}")
+    ui_source = ui_path.read_text(encoding="utf-8")
+    for old_name, new_name in replacements:
+        if old_name in ui_source:
+            ui_source = ui_source.replace(old_name, new_name)
+        elif new_name not in ui_source:
+            raise SystemExit(f"Localized UI label guard: neither {old_name} nor {new_name} exists in {relative_path}")
+    ui_path.write_text(ui_source, encoding="utf-8")
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/library/LibrarySavedContent.kt",
+    "?.let(::localizedMediaTypeLabelText)",
+    "?.let { localizedMediaTypeLabelText(it) }",
+    "invoke composable media-type label in an inline UI lambda",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeRow.kt",
+    "private fun episodeLine(entry: CalendarEntry): String {",
+    "@Composable\nprivate fun episodeLine(entry: CalendarEntry): String {",
+    "resolve calendar episode line with composable localized resource helper",
+)
+print("Moved episode title, season/episode code, and media-type labels on Compose screens off the blocking resource helper.")
+
+
+# PosterLiftSource is itself a RememberObserver. Wrapping the same instance in
+# remember(request) inside the destination registers a second remembered owner,
+# keeping the source graphics layer alive after the shelf has been disposed.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationArtwork.kt",
+    "import androidx.compose.runtime.remember\n",
+    "",
+    "remove duplicate remembered ownership of the lifted poster source",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationArtwork.kt",
+    "    val source = remember(request) { request.anchor.source } ?: return\n",
+    "    val source = request.anchor.source ?: return\n",
+    "read the source anchor without registering a second RememberObserver owner",
+)
+print("Poster artwork borrows the outgoing shelf source without extending its RememberObserver lifetime.")
+
+
+# Debrid/download result messages are surfaced from coroutine scopes after resolving
+# a source. Fetch localized text suspendably rather than blocking those scopes.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/debrid/DirectDebridResolver.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking Debrid result-message import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/debrid/DirectDebridResolver.kt",
+    """fun DirectDebridPlayableResult.toastMessage(): String? =
+    when (this) {
+        is DirectDebridPlayableResult.Success -> null
+        DirectDebridPlayableResult.MissingApiKey -> runBlocking { getString(Res.string.debrid_missing_api_key) }
+        DirectDebridPlayableResult.NotCached -> runBlocking { getString(Res.string.debrid_not_cached) }
+        DirectDebridPlayableResult.Stale -> runBlocking { getString(Res.string.debrid_stream_stale) }
+        DirectDebridPlayableResult.Error -> runBlocking { getString(Res.string.debrid_resolve_failed) }
+    }""",
+    """suspend fun DirectDebridPlayableResult.toastMessage(): String? =
+    when (this) {
+        is DirectDebridPlayableResult.Success -> null
+        DirectDebridPlayableResult.MissingApiKey -> getString(Res.string.debrid_missing_api_key)
+        DirectDebridPlayableResult.NotCached -> getString(Res.string.debrid_not_cached)
+        DirectDebridPlayableResult.Stale -> getString(Res.string.debrid_stream_stale)
+        DirectDebridPlayableResult.Error -> getString(Res.string.debrid_resolve_failed)
+    }""",
+    "resolve Debrid result messages suspendingly",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/downloads/DownloadsModels.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking download result-message import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/downloads/DownloadsModels.kt",
+    """    fun toastMessage(): String = runBlocking {
+        when (this@DownloadEnqueueResult) {
+            Started -> getString(Res.string.downloads_enqueue_started)
+            Replaced -> getString(Res.string.downloads_enqueue_replaced)
+            MissingUrl -> getString(Res.string.downloads_enqueue_missing_url)
+            UnsupportedFormat -> getString(Res.string.downloads_enqueue_unsupported_format)
+            P2pDisabled -> getString(Res.string.downloads_enqueue_p2p_disabled)
+        }
+    }""",
+    """    suspend fun toastMessage(): String =
+        when (this@DownloadEnqueueResult) {
+            Started -> getString(Res.string.downloads_enqueue_started)
+            Replaced -> getString(Res.string.downloads_enqueue_replaced)
+            MissingUrl -> getString(Res.string.downloads_enqueue_missing_url)
+            UnsupportedFormat -> getString(Res.string.downloads_enqueue_unsupported_format)
+            P2pDisabled -> getString(Res.string.downloads_enqueue_p2p_disabled)
+        }""",
+    "resolve download enqueue messages suspendingly",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/streams/StreamsScreen.kt",
+    "            NuvioToastController.show(result.toastMessage())",
+    "            downloadScope.launch { NuvioToastController.show(result.toastMessage()) }",
+    "show download queue message from the existing coroutine scope",
+)
+print("Moved Debrid and download result-message localization off runBlocking.")
