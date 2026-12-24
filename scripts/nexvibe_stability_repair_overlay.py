@@ -1165,6 +1165,7 @@ patch(
                         if (selectedTrailer != null && heroTrailerSourceUrl != null) {
                             // A selected trailer replaces the autoplay clip in the same hero viewport.
                             heroTrailerReady = false
+                            heroTrailerFinished = false
                             heroTrailerMuted = true
                         }
                     }
@@ -1214,21 +1215,20 @@ patch(
                     }""",
     "finish selected hero trailer cleanly without leaving a second player open",
 )
-patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
-    "onHeroTrailerError = advancePreview,",
-    """onHeroTrailerError = {
-                                    if (selectedTrailer != null) {
-                                        trailerPlaybackSource = null
-                                        trailerLoading = false
-                                        trailerErrorMessage = getString(Res.string.trailer_no_playable_stream)
-                                        heroTrailerReady = false
-                                    } else {
-                                        advancePreview()
-                                    }
-                                },""",
-    "route selected trailer playback errors to the existing error sheet",
-)
+# Both the tablet backdrop and phone detail hero share the same error routing.
+meta_details_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt"
+meta_details_source = meta_details_path.read_text(encoding="utf-8")
+hero_error_anchor = "onHeroTrailerError = advancePreview,"
+hero_error_replacement = "onHeroTrailerError = onSelectedTrailerHeroError,"
+if hero_error_replacement not in meta_details_source:
+    hero_error_count = meta_details_source.count(hero_error_anchor)
+    if hero_error_count != 2:
+        raise SystemExit(
+            "Trailer hero error routing expected both phone and tablet call sites, "
+            f"found {hero_error_count}."
+        )
+    meta_details_source = meta_details_source.replace(hero_error_anchor, hero_error_replacement)
+    meta_details_path.write_text(meta_details_source, encoding="utf-8")
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
     "visible = selectedTrailer != null,",
