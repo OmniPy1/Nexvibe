@@ -980,8 +980,7 @@ print("Applied measured-offset episode focus anchoring across lazy-list index ch
 poster_motion_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt"
 poster_motion_source = poster_motion_path.read_text(encoding="utf-8")
 
-# Replace the full incoming effect by bracketing it with the next stable effect
-# declaration. This avoids depending on comments/formatting inside the effect.
+# Replace the complete incoming effect using the next stable effect boundary.
 incoming_start = poster_motion_source.find("    LaunchedEffect(request, incoming) {")
 next_effect = poster_motion_source.find(
     "    LaunchedEffect(request, incoming, outgoing,",
@@ -998,8 +997,10 @@ incoming_reveal_only = """    LaunchedEffect(request, incoming) {
 
 """
 poster_motion_source = poster_motion_source[:incoming_start] + incoming_reveal_only + poster_motion_source[next_effect:]
-# No transition-clock callback may clear the active request.
-poster_motion_source = poster_motion_source.replace("state.complete(request)", "// completion belongs exclusively to outgoing-entry disposal")
+poster_motion_source = poster_motion_source.replace(
+    "state.complete(request)",
+    "// completion belongs exclusively to outgoing-entry disposal",
+)
 if "state.complete(request)" in poster_motion_source:
     raise SystemExit("Poster lifecycle guard: motion file still completes the active request.")
 if "request.revealContent()" not in poster_motion_source:
@@ -1015,29 +1016,37 @@ outgoing_disposal = """    if (outgoing && request != null) {
 if outgoing_disposal not in poster_transition_source:
     raise SystemExit("Poster lifecycle guard: outgoing-entry disposal must own request completion.")
 
-# Forward Navigation3 transitions use target-scene metadata. Keep a finite fade
-# on the destination; retain the source sentinel for its disposal lifecycle.
-destination_fade = """        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
+# Normalize the entire NavEntry metadata block instead of depending on whichever
+# earlier overlay shape happened to be present. Nav3 selects the target Scene
+# transition for a forward push, so the target receives the finite exit while
+# the source retains its sentinel for back/cancel/disposal behavior.
+metadata_start = poster_transition_source.find("    val metadata = when (key) {")
+metadata_end = poster_transition_source.find("\n    return NavEntry(", metadata_start)
+if metadata_start < 0 or metadata_end < 0:
+    raise SystemExit("Poster transition guard: metadata when-block boundaries are missing.")
+metadata_block = """    val metadata = when (key) {
+        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
             EnterTransition.None togetherWith fadeOut(
                 animationSpec = tween(PosterOpenMotion.DurationMillis, easing = LinearEasing),
             )
-        }"""
-if destination_fade not in poster_transition_source:
-    raise SystemExit("Poster transition guard: finite destination-scene fade is missing.")
-
-source_keep = """        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
+        }
+        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
             EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
-        }"""
-source_plain = "        state.active?.from -> entry.metadata"
-if source_keep not in poster_transition_source:
-    if source_plain not in poster_transition_source:
-        raise SystemExit("Poster transition guard: source-entry retention metadata is missing.")
-    poster_transition_source = poster_transition_source.replace(source_plain, source_keep, 1)
+        }
+        else -> entry.metadata
+    }"""
+poster_transition_source = poster_transition_source[:metadata_start] + metadata_block + poster_transition_source[metadata_end:]
 
-if "PosterNavigationArtwork(request)" not in poster_transition_source:
-    raise SystemExit("Poster transition guard: captured poster artwork layer is missing.")
+if (
+    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
+    "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
+    or "state.active?.from -> entry.metadata + NavDisplay.transitionSpec {\n"
+    "            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished" not in poster_transition_source
+    or "PosterNavigationArtwork(request)" not in poster_transition_source
+):
+    raise SystemExit("Poster transition guard: finite target exit, source retention sentinel or poster artwork is missing.")
 
 poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
 poster_transition_path.write_text(poster_transition_source, encoding="utf-8")
-print("Verified timed reveal only; request completion happens only on outgoing-entry disposal.")
-print("Verified target-scene finite fade, source retention sentinel, and captured poster artwork.")
+print("Verified timed reveal only; request completion happens exclusively on outgoing-entry disposal.")
+print("Verified finite target-scene exit, source retention sentinel, and captured poster artwork.")
