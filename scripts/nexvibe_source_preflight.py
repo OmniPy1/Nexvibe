@@ -53,8 +53,9 @@ require("HeroMetaText(text = detail)" in hero and
         "home hero metadata has independent labels and mobile rating placement")
 
 navigation = source("composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt")
-require("KeepUntilTransitionsFinished" in navigation and "PosterNavigationArtwork(request)" in navigation,
-        "poster navigation retains its artwork layer through the transition")
+require("fadeOut(" in navigation and "PosterOpenMotion.DurationMillis" in navigation and
+        "PosterNavigationArtwork(request)" in navigation and "KeepUntilTransitionsFinished" not in navigation,
+        "poster navigation uses a finite destination-driven exit and captured artwork without retaining the source entry indefinitely")
 
 settings = source("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerSettingsRepository.kt")
 require("streamAutoPlayMode: StreamAutoPlayMode = StreamAutoPlayMode.MANUAL" in settings and
