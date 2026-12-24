@@ -749,7 +749,6 @@ jobs:
           # Build one ready-to-test bundle, plus a detached checksum for the bundle itself.
           python3 - "$VERSION" "$signing" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_RUN_ID" <<'PY'
           import hashlib
-          import io
           import sys
           import zipfile
           from pathlib import Path
@@ -926,8 +925,14 @@ jobs:
             exit 1
           fi
           args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nexvibe $VERSION" --notes-file notes.md)
-          if [[ "$SIGNING" == temporary || "${VERSION%%+*}" == *-* || "${tag%%+*}" == *-* ||
-                ("$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF_TYPE" == "branch") ]]; then
+          prerelease=false
+          if [[ "$SIGNING" == temporary || "${VERSION%%+*}" == *-* || "${tag%%+*}" == *-* ]]; then
+            prerelease=true
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF_TYPE" == "branch" ]]; then
+            prerelease=true
+          fi
+          if [[ "$prerelease" == true ]]; then
             args+=(--prerelease --latest=false)
           fi
           gh release create "$tag" dist/*.apk dist/*.zip dist/SHA256SUMS.txt dist/FINAL-PACKAGE-SHA256.txt "${args[@]}"
