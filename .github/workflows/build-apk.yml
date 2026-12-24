@@ -6,7 +6,7 @@ name: Nexvibe Android - build and release from ZIP
 
 on:
   push:
-    branches: [main, master, nexvibe-android, nuvio-foundation-migration, nexvibe-feature-completion, nexvibe-phase2-clean, nexvibe-liquid-glass-clean]
+    branches: [main, master, nexvibe-android, nuvio-foundation-migration, nexvibe-feature-completion, nexvibe-phase2-clean, nexvibe-liquid-glass-clean, swarm/final-repair]
     tags: ['v*']
     paths:
       - '*.[zZ][iI][pP]'
