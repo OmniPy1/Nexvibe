@@ -1111,10 +1111,10 @@ if remembered_source in poster_artwork_source:
 elif borrowed_source not in poster_artwork_source:
     raise SystemExit("Poster lifecycle guard: artwork source ownership shape is unrecognized.")
 poster_artwork_lines = poster_artwork_source.splitlines()
-poster_artwork_source = "\\n".join(
+poster_artwork_source = "\n".join(
     line for line in poster_artwork_lines
     if line.strip() != "import androidx.compose.runtime.remember"
-) + "\\n"
+) + "\n"
 if (
     remembered_source in poster_artwork_source
     or any(
