@@ -84,14 +84,23 @@ patch(
 patch(
     HOME,
     """private const val MOBILE_HERO_VIEWPORT_RATIO = 0.82f""",
-    """private const val MOBILE_HERO_VIEWPORT_RATIO = 0.68f""",
+    """private const val MOBILE_HERO_VIEWPORT_RATIO = 0.62f""",
     "home hero viewport ratio",
 )
 patch(
     HOME,
     """private const val MOBILE_HERO_MAX_HEIGHT_DP = 760f""",
-    """private const val MOBILE_HERO_MAX_HEIGHT_DP = 540f""",
+    """private const val MOBILE_HERO_MAX_HEIGHT_DP = 640f""",
     "home hero max height",
+)
+
+
+# Longer home bottom fade so the art melts into the rows instead of cutting.
+patch(
+    HOME,
+    """            bottomFadeHeight = 220.dp,""",
+    """            bottomFadeHeight = 300.dp,""",
+    "home hero seamless bottom blend",
 )
 
 # RESIZE_MODE_ZOOM stays. CENTER also centers vertically, so a 16:9 title card
