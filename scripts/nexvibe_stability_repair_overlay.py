@@ -975,77 +975,56 @@ patch(
 print("Applied measured-offset episode focus anchoring across lazy-list index changes.")
 
 
-# Final assembled-source guard for poster request completion. The incoming
-# destination reveals content, but the OUTGOING shelf owns completion: its own
-# NavDisplay transition must settle before we clear metadata and release it.
+# Final assembled-source guard for poster request completion.
+# Keep the navigation request alive until NavDisplay disposes the outgoing entry.
+# Clearing it from an animation-clock callback changes entry metadata while
+# AnimatedContent still owns the outgoing scene, which can leave the shelf mounted.
 poster_motion_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt"
 poster_motion_source = poster_motion_path.read_text(encoding="utf-8")
 
-incoming_with_early_completion = """    LaunchedEffect(request, incoming) {
-        if (incoming && request != null) {
-            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
-            request.revealContent()
-            // Do not wait for outgoing-entry disposal: the active request keeps
-            // that entry's transition metadata alive. Complete only after the
-            // artwork clock has reached its endpoint AND NavDisplay has settled.
-            snapshotFlow {
-                request.elapsedMillis >= PosterOpenMotion.DurationMillis.toFloat() &&
-                    transition.currentState == transition.targetState &&
-                    !transition.isRunning
-            }.first { it }
-            state.complete(request)
-        }
-    }"""
-incoming_without_completion = """    LaunchedEffect(request, incoming) {
+incoming_reveal = """    LaunchedEffect(request, incoming) {
         if (incoming && request != null) {
             snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
             request.revealContent()
         }
     }"""
-if incoming_with_early_completion in poster_motion_source:
-    poster_motion_source = poster_motion_source.replace(
-        incoming_with_early_completion, incoming_without_completion, 1,
-    )
-elif incoming_without_completion not in poster_motion_source:
-    raise SystemExit("Poster lifecycle guard: incoming reveal effect has an unexpected shape.")
+if "state.complete(request)" in poster_motion_source:
+    lines = poster_motion_source.splitlines()
+    output = []
+    cursor = 0
+    while cursor < len(lines):
+        if lines[cursor].strip() == "LaunchedEffect(request, outgoing) {":
+            depth = 0
+            while cursor < len(lines):
+                line = lines[cursor]
+                output.append(line)
+                depth += line.count("{") - line.count("}")
+                cursor += 1
+                if depth == 0:
+                    output.pop() if output and output[-1].strip() == "" else None
+                    break
+        else:
+            output.append(lines[cursor])
+            cursor += 1
+    poster_motion_source = "\n".join(output) + "\n"
 
-outgoing_completion = """    LaunchedEffect(request, outgoing) {
-        if (outgoing && request != null) {
-            // Use the outgoing entry's own transition clock. The incoming
-            // entry can settle first; clearing the request there leaves the
-            // source shelf composed. Finish only when the source exit itself
-            // has reached its target and NavDisplay reports it as settled.
-            snapshotFlow {
-                elapsed.value >= PosterOpenMotion.DurationMillis.toFloat() &&
-                    transition.currentState == transition.targetState &&
-                    !transition.isRunning
-            }.first { it }
-            state.complete(request)
+if incoming_reveal not in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: timed incoming content reveal is missing.")
+if "LaunchedEffect(request, outgoing)" in poster_motion_source or "state.complete(request)" in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: motion clock must not complete/clear the active navigation request.")
+
+poster_transition_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt"
+poster_transition_source = poster_transition_path.read_text(encoding="utf-8")
+outgoing_disposal = """    if (outgoing && request != null) {
+        DisposableEffect(request) {
+            onDispose { state.complete(request) }
         }
     }"""
-if outgoing_completion not in poster_motion_source:
-    anchor = incoming_without_completion
-    if poster_motion_source.count(anchor) != 1:
-        raise SystemExit("Poster lifecycle guard: expected one incoming reveal effect before adding outgoing completion.")
-    poster_motion_source = poster_motion_source.replace(
-        anchor, anchor + "\n\n" + outgoing_completion, 1,
-    )
+if outgoing_disposal not in poster_transition_source:
+    raise SystemExit("Poster lifecycle guard: outgoing-entry disposal must own request completion.")
 
-if incoming_with_early_completion in poster_motion_source:
-    raise SystemExit("Poster lifecycle guard: incoming transition still completes the request.")
-if outgoing_completion not in poster_motion_source:
-    raise SystemExit("Poster lifecycle guard: outgoing transition completion is missing.")
-if "elapsed.value >= PosterOpenMotion.DurationMillis.toFloat()" not in poster_motion_source:
-    raise SystemExit("Poster lifecycle guard: outgoing measured transition endpoint is missing.")
-
-poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
-print("Verified poster completion is owned by the settled outgoing shelf transition.")
-
-
-# Navigation3 resolves the forward transition from the destination Scene metadata.
-# A fade attached to the outgoing NavEntry is therefore ignored on push. Put the
-# finite exit on the incoming entry's transitionSpec so AnimatedContent receives
-# a real initialContentExit and can dispose the source shelf when the scene settles.
+# Navigation3 applies the forward transition to the target scene. Keep the
+# destination-owned finite exit while leaving the source's metadata unchanged.
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
     """        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
@@ -1062,39 +1041,18 @@ patch(
             )
         }
         state.active?.from -> entry.metadata""",
-    "place finite outgoing shelf exit on destination scene metadata",
+    "keep finite destination-scene fade until outgoing entry disposal",
 )
 
-poster_transition_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt"
 poster_transition_source = poster_transition_path.read_text(encoding="utf-8")
 if (
     "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
     "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
     or "state.active?.from -> entry.metadata + NavDisplay.transitionSpec" in poster_transition_source
-):
-    raise SystemExit("Poster transition guard: finite exit must be owned by destination scene metadata.")
-print("Verified the forward-navigation destination scene owns the finite outgoing shelf exit.")
-
-
-# Preserve the source-entry transition sentinel for the captured poster artwork.
-# NavDisplay selects the destination scene spec on a forward push, so this source
-# marker does not replace the finite destination-owned fade; it preserves the
-# source-side retention behavior for the other navigation paths.
-patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
-    """        state.active?.from -> entry.metadata""",
-    """        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
-            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
-        }""",
-    "retain source poster artwork while destination-owned exit transition runs",
-)
-poster_transition_source = poster_transition_path.read_text(encoding="utf-8")
-if (
-    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
-    "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
-    or "state.active?.from -> entry.metadata + NavDisplay.transitionSpec {\n"
-    "            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished" not in poster_transition_source
     or "PosterNavigationArtwork(request)" not in poster_transition_source
 ):
-    raise SystemExit("Poster transition guard: destination fade, source retention and poster artwork must all be present.")
-print("Verified destination-owned fade, source retention sentinel, and poster artwork layer.")
+    raise SystemExit("Poster transition guard: destination fade/source metadata/artwork contract failed.")
+
+poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
+print("Verified poster request completion is exclusively owned by outgoing-entry disposal.")
+print("Verified finite destination-scene fade remains installed until that disposal occurs.")
