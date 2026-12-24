@@ -1449,3 +1449,21 @@ patch(
     "resolve calendar episode line with composable localized resource helper",
 )
 print("Moved episode title, season/episode code, and media-type labels on Compose screens off the blocking resource helper.")
+
+
+# PosterLiftSource is itself a RememberObserver. Wrapping the same instance in
+# remember(request) inside the destination registers a second remembered owner,
+# keeping the source graphics layer alive after the shelf has been disposed.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationArtwork.kt",
+    "import androidx.compose.runtime.remember\n",
+    "",
+    "remove duplicate remembered ownership of the lifted poster source",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationArtwork.kt",
+    "    val source = remember(request) { request.anchor.source } ?: return\n",
+    "    val source = request.anchor.source ?: return\n",
+    "read the source anchor without registering a second RememberObserver owner",
+)
+print("Poster artwork borrows the outgoing shelf source without extending its RememberObserver lifetime.")
