@@ -1022,7 +1022,7 @@ if outgoing_disposal not in poster_transition_source:
 # KeepUntilTransitionsFinished to the source entry: that sentinel prevents the
 # outgoing entry from being disposed and strands the active request.
 metadata_start = poster_transition_source.find("    val metadata = when (key) {")
-metadata_end = poster_transition_source.find("\\n    return NavEntry(", metadata_start)
+metadata_end = poster_transition_source.find("\n    return NavEntry(", metadata_start)
 if metadata_start < 0 or metadata_end < 0:
     raise SystemExit("Poster transition guard: metadata when-block boundaries are missing.")
 metadata_block = """    val metadata = when (key) {
@@ -1034,10 +1034,10 @@ metadata_block = """    val metadata = when (key) {
         else -> entry.metadata
     }"""
 poster_transition_source = poster_transition_source[:metadata_start] + metadata_block + poster_transition_source[metadata_end:]
-poster_transition_source = poster_transition_source.replace("import androidx.compose.animation.ExitTransition\\n", "")
+poster_transition_source = poster_transition_source.replace("import androidx.compose.animation.ExitTransition\n", "")
 
 if (
-    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\\n"
+    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
     "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
     or "KeepUntilTransitionsFinished" in poster_transition_source
     or "PosterNavigationArtwork(request)" not in poster_transition_source
