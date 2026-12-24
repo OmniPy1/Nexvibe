@@ -973,3 +973,37 @@ patch(
 )
 
 print("Applied measured-offset episode focus anchoring across lazy-list index changes.")
+
+
+# Final assembled-source guard for poster request completion. Keep this as the
+# last mutation in this overlay: earlier lifecycle patches may evolve, but the
+# built source must always release the active request after the measured morph.
+poster_motion_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt"
+poster_motion_source = poster_motion_path.read_text(encoding="utf-8")
+poster_motion_old = """    LaunchedEffect(request, incoming) {
+        if (incoming && request != null) {
+            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
+            request.revealContent()
+        }
+    }"""
+poster_motion_new = """    LaunchedEffect(request, incoming) {
+        if (incoming && request != null) {
+            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
+            request.revealContent()
+            snapshotFlow { request.elapsedMillis }.first {
+                it >= PosterOpenMotion.DurationMillis.toFloat()
+            }
+            state.complete(request)
+        }
+    }"""
+if "state.complete(request)" not in poster_motion_source:
+    if poster_motion_source.count(poster_motion_old) != 1:
+        raise SystemExit("Poster lifecycle guard: expected one incoming reveal block before final completion patch.")
+    poster_motion_source = poster_motion_source.replace(poster_motion_old, poster_motion_new, 1)
+    poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
+if (
+    "request.elapsedMillis }.first { it >= PosterOpenMotion.DurationMillis.toFloat()" not in poster_motion_source
+    or "state.complete(request)" not in poster_motion_source
+):
+    raise SystemExit("Poster lifecycle guard: request completion is missing from assembled PosterNavigationMotion.kt.")
+print("Verified poster request completion is present in the exact assembled source.")
