@@ -1293,6 +1293,13 @@ patch(
 private fun formatEpisodeRuntime(runtimeMinutes: Int): String {""",
     "resolve episode runtime labels within composition",
 )
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/RuntimeFormat.kt",
+    "import org.jetbrains.compose.resources.stringResource\\n",
+    "import androidx.compose.runtime.Composable\\nimport org.jetbrains.compose.resources.stringResource\\n",
+    "import composable runtime formatter annotation",
+)
 print("Removed blocking localized runtime formatting from home, detail, tablet, and episode surfaces.")
 
 
