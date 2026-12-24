@@ -1072,3 +1072,147 @@ if (
 ):
     raise SystemExit("Robolectric mirror guard: runtime repository properties were not applied.")
 print("Configured Robolectric runtime downloads to use the Google-hosted Maven Central mirror.")
+
+
+# Keep Compose resource reads inside composition. These helpers are reached while
+# building lazy episode rows and settings previews; runBlocking here can stall frames.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking episode-label resource import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "",
+    "remove blocking episode-label getString import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt",
+    """private fun Int.label(): String =
+    if (this <= 0) {
+        runBlocking { getString(Res.string.episodes_specials) }
+    } else {
+        runBlocking { getString(Res.string.episodes_season, this@label) }
+    }
+
+private fun MetaVideo.episodeBadge(): String =
+    when {
+        episode != null || season != null ->
+            localizedSeasonEpisodeCode(seasonNumber = season, episodeNumber = episode).orEmpty()
+        else -> runBlocking { getString(Res.string.details_episode_badge_file) }
+    }""",
+    """@Composable
+private fun Int.label(): String =
+    if (this <= 0) {
+        stringResource(Res.string.episodes_specials)
+    } else {
+        stringResource(Res.string.episodes_season, this)
+    }
+
+@Composable
+private fun MetaVideo.episodeBadge(): String =
+    when {
+        episode != null || season != null ->
+            localizedSeasonEpisodeCode(seasonNumber = season, episodeNumber = episode).orEmpty()
+        else -> stringResource(Res.string.details_episode_badge_file)
+    }""",
+    "resolve episode labels through Compose resources without blocking the UI",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DebridSettingsPage.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "",
+    "remove blocking debrid template getString import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DebridSettingsPage.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking debrid template runBlocking import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DebridSettingsPage.kt",
+    """private fun templatePreview(value: String, defaultValue: String): String {
+    val defaultFormat = runBlocking { getString(Res.string.settings_debrid_template_default_format) }
+    val originalFormat = runBlocking { getString(Res.string.settings_debrid_template_original_format) }""",
+    """@Composable
+private fun templatePreview(value: String, defaultValue: String): String {
+    val defaultFormat = stringResource(Res.string.settings_debrid_template_default_format)
+    val originalFormat = stringResource(Res.string.settings_debrid_template_original_format)""",
+    "resolve debrid template preview labels through Compose resources",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "import org.jetbrains.compose.resources.getString\n",
+    "",
+    "remove blocking rating getString import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking rating runBlocking import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "import org.jetbrains.compose.resources.DrawableResource\n",
+    "import org.jetbrains.compose.resources.DrawableResource\nimport org.jetbrains.compose.resources.StringResource\n",
+    "support composable localized rating accessibility labels",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    """private data class RatingVisuals(
+    val source: String,
+    val displayName: String,
+    val logo: DrawableResource,""",
+    """private data class RatingVisuals(
+    val source: String,
+    val displayName: String,
+    val displayNameResource: StringResource? = null,
+    val logo: DrawableResource,""",
+    "defer localized rating source names to composition",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    "contentDescription = visuals.displayName,",
+    "contentDescription = visuals.displayNameResource?.let { stringResource(it) } ?: visuals.displayName,",
+    "localize rating logo accessibility descriptions in composition",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailMetaInfo.kt",
+    """        displayName = runBlocking { getString(Res.string.rating_audience_score) },
+        logo = Res.drawable.rating_audience_score,""",
+    """        displayName = "Audience score",
+        displayNameResource = Res.string.rating_audience_score,
+        logo = Res.drawable.rating_audience_score,""",
+    "avoid blocking initialization for audience rating label",
+)
+
+# Media3 calls Player.Listener.onPlayerError on the playback thread. Render a
+# useful immediate fallback, then resolve the localized message asynchronously.
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/player/PlayerEngine.android.kt",
+    "            latestOnError.value(runBlocking { error.toDisplayMessage() })",
+    """            val fallbackMessage = error.message?.takeIf { it.isNotBlank() } ?: error.errorCodeName
+            latestOnError.value(fallbackMessage)
+            coroutineScope.launch {
+                val localizedMessage = error.toDisplayMessage()
+                if (exoPlayer.playerError === error) {
+                    latestOnError.value(localizedMessage)
+                }
+            }""",
+    "resolve player error message asynchronously without blocking playback callbacks",
+)
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/player/PlayerEngine.android.kt",
+    """        val label = trackNameProvider.getTrackName(format).takeIf { it.isNotBlank() }
+            ?: runBlocking { getString(Res.string.compose_player_track_number, idx + 1) }""",
+    """        val label = trackNameProvider.getTrackName(format).takeIf { it.isNotBlank() }
+            ?: ("Track " + (idx + 1))""",
+    "avoid blocking fallback localization in ExoPlayer track refresh",
+)
+print("Removed UI-thread blocking resource lookups from episode rows, settings previews, rating labels, and player error callbacks.")
