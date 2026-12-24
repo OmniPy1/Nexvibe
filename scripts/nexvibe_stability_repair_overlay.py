@@ -975,35 +975,68 @@ patch(
 print("Applied measured-offset episode focus anchoring across lazy-list index changes.")
 
 
-# Final assembled-source guard for poster request completion. Keep this as the
-# last mutation in this overlay: earlier lifecycle patches may evolve, but the
-# built source must always release the active request after the measured morph.
+# Final assembled-source guard for poster request completion. The incoming
+# destination reveals content, but the OUTGOING shelf owns completion: its own
+# NavDisplay transition must settle before we clear metadata and release it.
 poster_motion_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt"
 poster_motion_source = poster_motion_path.read_text(encoding="utf-8")
-poster_motion_old = """    LaunchedEffect(request, incoming) {
+
+incoming_with_early_completion = """    LaunchedEffect(request, incoming) {
         if (incoming && request != null) {
             snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
             request.revealContent()
-        }
-    }"""
-poster_motion_new = """    LaunchedEffect(request, incoming) {
-        if (incoming && request != null) {
-            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
-            request.revealContent()
-            snapshotFlow { request.elapsedMillis }.first {
-                it >= PosterOpenMotion.DurationMillis.toFloat()
-            }
+            // Do not wait for outgoing-entry disposal: the active request keeps
+            // that entry's transition metadata alive. Complete only after the
+            // artwork clock has reached its endpoint AND NavDisplay has settled.
+            snapshotFlow {
+                request.elapsedMillis >= PosterOpenMotion.DurationMillis.toFloat() &&
+                    transition.currentState == transition.targetState &&
+                    !transition.isRunning
+            }.first { it }
             state.complete(request)
         }
     }"""
-if "state.complete(request)" not in poster_motion_source:
-    if poster_motion_source.count(poster_motion_old) != 1:
-        raise SystemExit("Poster lifecycle guard: expected one incoming reveal block before final completion patch.")
-    poster_motion_source = poster_motion_source.replace(poster_motion_old, poster_motion_new, 1)
-    poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
-if (
-    "PosterOpenMotion.DurationMillis.toFloat()" not in poster_motion_source
-    or "state.complete(request)" not in poster_motion_source
-):
-    raise SystemExit("Poster lifecycle guard: request completion is missing from assembled PosterNavigationMotion.kt.")
-print("Verified poster request completion is present in the exact assembled source.")
+incoming_without_completion = """    LaunchedEffect(request, incoming) {
+        if (incoming && request != null) {
+            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
+            request.revealContent()
+        }
+    }"""
+if incoming_with_early_completion in poster_motion_source:
+    poster_motion_source = poster_motion_source.replace(
+        incoming_with_early_completion, incoming_without_completion, 1,
+    )
+elif incoming_without_completion not in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: incoming reveal effect has an unexpected shape.")
+
+outgoing_completion = """    LaunchedEffect(request, outgoing) {
+        if (outgoing && request != null) {
+            // Use the outgoing entry's own transition clock. The incoming
+            // entry can settle first; clearing the request there leaves the
+            // source shelf composed. Finish only when the source exit itself
+            // has reached its target and NavDisplay reports it as settled.
+            snapshotFlow {
+                elapsed.value >= PosterOpenMotion.DurationMillis.toFloat() &&
+                    transition.currentState == transition.targetState &&
+                    !transition.isRunning
+            }.first { it }
+            state.complete(request)
+        }
+    }"""
+if outgoing_completion not in poster_motion_source:
+    anchor = incoming_without_completion
+    if poster_motion_source.count(anchor) != 1:
+        raise SystemExit("Poster lifecycle guard: expected one incoming reveal effect before adding outgoing completion.")
+    poster_motion_source = poster_motion_source.replace(
+        anchor, anchor + "\n\n" + outgoing_completion, 1,
+    )
+
+if incoming_with_early_completion in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: incoming transition still completes the request.")
+if outgoing_completion not in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: outgoing transition completion is missing.")
+if "elapsed.value >= PosterOpenMotion.DurationMillis.toFloat()" not in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: outgoing measured transition endpoint is missing.")
+
+poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
+print("Verified poster completion is owned by the settled outgoing shelf transition.")
