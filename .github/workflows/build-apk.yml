@@ -347,6 +347,9 @@ jobs:
           trailer_hero_fix = repo_root / "scripts" / "detail_trailer_and_hero_fix.py"
           if trailer_hero_fix.is_file():
               run_overlay(trailer_hero_fix)
+          trailer_related_hd = repo_root / "scripts" / "trailer_related_hd_fix.py"
+          if trailer_related_hd.is_file():
+              run_overlay(trailer_related_hd)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
