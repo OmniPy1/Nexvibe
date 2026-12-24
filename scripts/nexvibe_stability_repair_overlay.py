@@ -1663,6 +1663,8 @@ for old, new, label in [
     ("                        trailerLoading = false\n", "", "remove unused trailer loading flag"),
     ("                            trailerLoading = false\n", "", "remove obsolete trailer loading assignment"),
     ("                            trailerRequestToken += 1\n", "", "remove obsolete trailer request invalidation"),
+    ("                                    trailerRequestToken += 1\n", "", "remove obsolete trailer dismiss token"),
+    ("                                    trailerLoading = false\n", "", "remove obsolete trailer dismiss loading assignment"),
     ("                                selectedTrailer != null && !trailerLoading)", "                                selectedTrailer != null)", "remove asynchronous loading gate"),
     (" && !trailerLoading && trailerErrorMessage != null,", " && trailerErrorMessage != null,", "remove obsolete loading visibility gate"),
     ("                                isLoading = trailerLoading,", "                                isLoading = false,", "make error notice synchronously non-loading"),
