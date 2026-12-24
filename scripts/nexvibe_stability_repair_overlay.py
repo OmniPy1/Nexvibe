@@ -1529,3 +1529,105 @@ patch(
     "                                onOpenExternal = null,",
     "keep trailer error handling inside Nexvibe",
 )
+
+
+# Final integration guard for a single in-house trailer experience.
+# The playback claim is checked against the live owner state on the UI thread.
+# Do not trust the owner value captured by composition: another surface may have
+# claimed the lease between composition and LaunchedEffect execution.
+coordinator_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlaybackState.kt"
+coordinator_source = coordinator_path.read_text(encoding="utf-8")
+old_claim = """    fun claim(owner: Any) {
+        ownerState = owner
+    }"""
+new_claim = """    fun claimIfAvailable(owner: Any): Boolean {
+        val current = ownerState
+        if (current != null && current !== owner) return false
+        ownerState = owner
+        return true
+    }"""
+if new_claim not in coordinator_source:
+    if coordinator_source.count(old_claim) != 1:
+        raise SystemExit("Trailer playback lease claim anchor is missing or ambiguous.")
+    coordinator_source = coordinator_source.replace(old_claim, new_claim, 1)
+coordinator_path.write_text(coordinator_source, encoding="utf-8")
+
+patch(
+    "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt",
+    """        } else if (activePlaybackOwner == null || activePlaybackOwner === playbackOwner) {
+            com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.claim(playbackOwner)
+        }""",
+    """        } else {
+            com.nexvibe.app.features.trailer.TrailerPlaybackCoordinator.claimIfAvailable(playbackOwner)
+        }""",
+    "atomically claim the single active trailer playback slot",
+)
+
+# Trailer selection always uses Nexvibe's native player. When no direct authorized
+# media URL exists, show the in-app unavailable message instead of launching a
+# browser, YouTube application, iframe, or another player.
+meta_details_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt"
+meta_details_source = meta_details_path.read_text(encoding="utf-8")
+if "val inAppTrailerPlaybackEnabled = AppFeaturePolicy.trailerPlaybackMode == TrailerPlaybackMode.IN_APP" in meta_details_source:
+    meta_details_source = meta_details_source.replace(
+        "                val inAppTrailerPlaybackEnabled = AppFeaturePolicy.trailerPlaybackMode == TrailerPlaybackMode.IN_APP\n",
+        "",
+        1,
+    )
+meta_details_source = meta_details_source.replace(
+    "                val heroTrailerPlaybackEnabled = AppFeaturePolicy.heroTrailerPlaybackSupported &&\n                    inAppTrailerPlaybackEnabled && metaScreenSettingsUiState.heroTrailerPlayback",
+    "                val heroTrailerPlaybackEnabled = AppFeaturePolicy.heroTrailerPlaybackSupported &&\n                    metaScreenSettingsUiState.heroTrailerPlayback",
+    1,
+)
+start = "                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id, inAppTrailerPlaybackEnabled, uriHandler) {"
+end = "                val primaryVideoId = seriesStreamVideoId ?: seriesAction?.videoId ?: meta.id"
+start_index = meta_details_source.find(start)
+end_index = meta_details_source.find(end, start_index)
+if start_index < 0 or end_index < 0:
+    raise SystemExit("Native-only trailer selection resolver boundaries were not found.")
+native_resolver = """                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id) {
+                    { trailer ->
+                        val directUrl = trailer.directPlaybackUrlOrNull()
+                        trailerRequestToken += 1
+                        selectedTrailer = trailer
+                        trailerPlaybackSource = directUrl?.let { TrailerPlaybackSource(videoUrl = it) }
+                        trailerLoading = false
+                        trailerErrorMessage = if (directUrl == null) {
+                            getString(Res.string.trailer_no_playable_stream)
+                        } else {
+                            null
+                        }
+                    }
+                }
+"""
+meta_details_source = meta_details_source[:start_index] + native_resolver + meta_details_source[end_index:]
+meta_details_path.write_text(meta_details_source, encoding="utf-8")
+
+# Ensure the top-level home hero cannot take a different playback route.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt",
+    """    if (!settings.heroTrailerPlayback || !AppFeaturePolicy.heroTrailerPlaybackSupported ||
+        AppFeaturePolicy.trailerPlaybackMode != TrailerPlaybackMode.IN_APP) return""",
+    """    if (!settings.heroTrailerPlayback || !AppFeaturePolicy.heroTrailerPlaybackSupported) return""",
+    "keep home hero previews in the same native playback mode",
+)
+
+# Remove now-unused trailer-only resolver and mode imports from touched files.
+for rel, imports in [
+    ("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt", [
+        "import com.nexvibe.app.core.build.TrailerPlaybackMode\n",
+        "import com.nexvibe.app.features.trailer.TrailerPlaybackResolver\n",
+    ]),
+    ("composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt", [
+        "import com.nexvibe.app.core.build.TrailerPlaybackMode\n",
+        "import com.nexvibe.app.features.trailer.TrailerPlaybackResolver\n",
+    ]),
+]:
+    file_path = ROOT / rel
+    source = file_path.read_text(encoding="utf-8")
+    for import_line in imports:
+        source = source.replace(import_line, "")
+    file_path.write_text(source, encoding="utf-8")
+
+# The user-facing setting only controls whether hero previews run, not whether
+# trailer taps escape into a different app/player.
