@@ -13,10 +13,10 @@ import sys
 
 MARKER = "NAV_BAR_GLASS_FIX_V1"
 
-def replace_once(path: Path, old: str, new: str, label: str) -> None:
+def replace_once(path: Path, old: str, new: str, label: str, already: str) -> None:
     text = path.read_text(encoding="utf-8")
-    if MARKER in text and label != "padding":
-        print("Already applied", path.name)
+    if already in text:
+        print("Already applied", label)
         return
     if old not in text:
         raise SystemExit(f"Target missing for {label} in {path}")
@@ -78,13 +78,13 @@ def main(project: Path) -> None:
         val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         val frost = glassPreferences.frostFraction
         val highlight = glassPreferences.highlightFraction
-        val blur = if (!glassEnabled || glassPreferences.reduceTransparency) 0.dp else (20.dp + 34.dp * frost)
+        val blur = if (!glassEnabled || glassPreferences.reduceTransparency) 0.dp else (28.dp + 44.dp * frost)
         val lift = if (glassPreferences.reduceTransparency) 0f else if (dark) 0.04f + highlight * 0.04f else 0.12f + highlight * 0.10f
         val fillAlpha = when {
             !glassEnabled -> if (hazeState != null) 0.42f else 0.78f
             glassPreferences.reduceTransparency -> 0.94f
-            glassPreferences.floatingBars -> 0.04f + glassPreferences.clarityFraction * 0.12f
-            else -> 0.18f + glassPreferences.clarityFraction * 0.22f
+            glassPreferences.floatingBars -> 0.28f + glassPreferences.clarityFraction * 0.18f
+            else -> 0.36f + glassPreferences.clarityFraction * 0.20f
         }
         val capsule = androidx.compose.foundation.shape.RoundedCornerShape(50)
         Box(
@@ -119,21 +119,29 @@ def main(project: Path) -> None:
                 .border(1.dp, Color.White.copy(alpha = if (glassEnabled) 0.22f else 0.08f), capsule),
         )
     }"""
-    replace_once(bar, old_else, new_else, "bar-fill")
+    replace_once(bar, old_else, new_else, "bar-fill", "NAV_BAR_GLASS_FIX_V1: floating bar stays clear")
+
+    # The refraction shader samples an empty backdrop during navigation and paints the pill solid red.
+    replace_once(
+        bar,
+        "if (glassEnabled && lensAllowed && !glassPreferences.reduceTransparency",
+        "if (false && glassEnabled && lensAllowed && !glassPreferences.reduceTransparency",
+        "lens-off",
+        "if (false && glassEnabled && lensAllowed",
+    )
 
     # Content needs more room under a floating bar so the last card is not cut.
     if tabs.is_file():
-        old_pad = "LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp"
-        new_pad = "LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 96.dp else 0.dp // NAV_BAR_GLASS_FIX_V1"
+        old_pad = "LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp,"
+        new_pad = "LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 96.dp else 0.dp, // NAV_BAR_GLASS_FIX_V1"
         text = tabs.read_text(encoding="utf-8")
-        if "NAV_BAR_GLASS_FIX_V1" not in text:
-            if old_pad not in text:
-                print("Padding anchor missing, skipping")
-            else:
-                tabs.write_text(text.replace(old_pad, new_pad, 1), encoding="utf-8")
-                print("Applied content padding")
-        else:
+        if "96.dp else 0.dp, // NAV_BAR_GLASS_FIX_V1" in text:
             print("Padding already applied")
+        elif old_pad not in text:
+            raise SystemExit("Padding anchor missing in " + str(tabs))
+        else:
+            tabs.write_text(text.replace(old_pad, new_pad, 1), encoding="utf-8")
+            print("Applied content padding")
 
     print("Nav bar glass fix finished")
 

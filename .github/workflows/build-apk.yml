@@ -359,6 +359,9 @@ jobs:
           nav_bar_glass = repo_root / "scripts" / "nav_bar_glass_fix.py"
           if nav_bar_glass.is_file():
               run_overlay(nav_bar_glass)
+          hero_cast_preview = repo_root / "scripts" / "hero_cast_preview_fix.py"
+          if hero_cast_preview.is_file():
+              run_overlay(hero_cast_preview)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
