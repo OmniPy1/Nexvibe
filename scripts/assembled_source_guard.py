@@ -136,6 +136,8 @@ def main() -> None:
         fail("poster navigation still keeps the source entry alive indefinitely")
     if "state.active?.to -> entry.metadata + NavDisplay.transitionSpec" not in transition:
         fail("poster navigation is missing the finite incoming fade")
+    if "import androidx.compose.animation.fadeOut\n" not in transition or "import androidx.compose.animation.core.tween\n" not in transition or "import androidx.compose.animation.core.LinearEasing\n" not in transition:
+        fail("poster navigation uses fadeOut without its animation imports")
 
     if len(sys.argv) == 3:
         overlay = Path(sys.argv[2]).resolve()

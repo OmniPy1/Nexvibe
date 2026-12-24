@@ -1359,6 +1359,29 @@ private fun Portrait(art: List<String>, name: String, personKey: String, shared:
 private fun Portrait(art: List<String>, name: String, personKey: String, shared: Modifier, modifier: Modifier) {""",
     "testable actor artwork selection policy",
 )
+# A Set is not Bundle-saveable. rememberSaveable crashes on rotation or
+# process death unless the failed-photo set is saved as a List.
+person_source = person_path.read_text()
+failed_photos_old = "    var failedPhotos by rememberSaveable(personKey) { mutableStateOf(emptySet<String>()) }\n"
+failed_photos_new = """    var failedPhotos by rememberSaveable(
+        personKey,
+        stateSaver = listSaver(
+            save = { it.toList() },
+            restore = { it.toSet() },
+        ),
+    ) { mutableStateOf(emptySet<String>()) }
+"""
+if failed_photos_old in person_source:
+    person_source = person_source.replace(failed_photos_old, failed_photos_new, 1)
+elif failed_photos_new not in person_source:
+    raise SystemExit("Person artwork state: failed-photo saveable anchor is missing")
+list_saver_import = "import androidx.compose.runtime.saveable.listSaver\n"
+remember_saveable_import = "import androidx.compose.runtime.saveable.rememberSaveable\n"
+if list_saver_import not in person_source:
+    if remember_saveable_import not in person_source:
+        raise SystemExit("Person artwork state: rememberSaveable import is missing")
+    person_source = person_source.replace(remember_saveable_import, remember_saveable_import + list_saver_import, 1)
+person_path.write_text(person_source)
 verifier_source = verifier.read_text()
 updated_person_check = person_check.replace(
     "Portrait(art,personName,shared,Modifier.fillMaxWidth())",

@@ -12,10 +12,10 @@ def patch(rel, old, new, label):
     if not path.is_file():
         raise SystemExit(f"Poster/trailer overlay: missing {rel}")
     source = path.read_text()
-    # The pinned source archive already ships maxres-first thumbnails with an hq fallback.
-    if rel.endswith("DetailTrailersSection.kt") and "highQualityYouTubeThumbnailFailed" in source:
-        return
-    if new in source:
+    # An earlier patch in this same file introduces the fallback flag.
+    # Do not treat that as "the whole thumbnail fix is done", or AsyncImage
+    # stays on mqdefault and the computed maxres URL is unused.
+    if new in source and (old not in source or (old in new and old not in source.replace(new, ""))):
         return
     if source.count(old) != 1:
         raise SystemExit(f"Poster/trailer overlay: expected one {label} anchor, found {source.count(old)}")

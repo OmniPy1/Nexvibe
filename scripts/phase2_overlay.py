@@ -11,6 +11,8 @@ def patch(path: Path, old: str, new: str, label: str) -> None:
     if not path.is_file():
         raise SystemExit(f"Phase 2 overlay: missing {path.relative_to(root)}")
     source = path.read_text()
+    if new in source and (old not in source or (old in new and old not in source.replace(new, ""))):
+        return
     count = source.count(old)
     if count != 1:
         raise SystemExit(f"Phase 2 overlay: expected one {label} anchor, found {count}; refusing a partial patch.")

@@ -700,16 +700,16 @@ patch(
 # composed when the incoming entry has no animated enter transition. The source
 # is already visually faded by PosterOpenMotion; this matching fade is the
 # lifecycle clock that retains it for exactly the same measured duration.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    "import androidx.compose.animation.togetherWith\n",
+    "import androidx.compose.animation.togetherWith\n"
+    "import androidx.compose.animation.fadeOut\n"
+    "import androidx.compose.animation.core.LinearEasing\n"
+    "import androidx.compose.animation.core.tween\n",
+    "poster outgoing lifecycle transition imports",
+)
 if not poster_transition_is_final:
-    patch(
-        "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
-        "import androidx.compose.animation.togetherWith\n",
-        "import androidx.compose.animation.togetherWith\n"
-        "import androidx.compose.animation.fadeOut\n"
-        "import androidx.compose.animation.core.LinearEasing\n"
-        "import androidx.compose.animation.core.tween\n",
-        "poster outgoing lifecycle transition imports",
-    )
     patch(
         "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
         """        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
