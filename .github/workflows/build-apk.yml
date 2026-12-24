@@ -341,6 +341,9 @@ jobs:
           nuvio_hero_blend_overlay = repo_root / "scripts" / "nuvio_hero_blend_overlay.py"
           if nuvio_hero_blend_overlay.is_file():
               run_overlay(nuvio_hero_blend_overlay)
+          ios27_glass = repo_root / "scripts" / "ios27_liquid_glass_studio_overlay.py"
+          if ios27_glass.is_file():
+              run_overlay(ios27_glass)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
