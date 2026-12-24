@@ -820,3 +820,12 @@ patch(
 )
 
 print("Applied root-cause fixes for Trakt playback removal, focus-preserving list remeasurement, and poster source-entry lifecycle.");
+
+
+# Confirm playback removals locally without an immediate refresh that can reintroduce stale entries.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trakt/TraktHistoryService.kt",
+    "        if (removed.isNotEmpty()) commitAndRefresh(TraktMutationReceipt.PlaybackRemoved(removed))",
+    "        if (removed.isNotEmpty()) TraktSyncRepository.commit(TraktMutationReceipt.PlaybackRemoved(removed))",
+    "commit confirmed playback deletion without racing a remote refresh",
+)
