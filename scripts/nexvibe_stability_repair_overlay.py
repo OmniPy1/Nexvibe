@@ -902,3 +902,16 @@ patch(
     fun `a playback Trakt already removed is dropped locally`() = runBlocking {""",
     "regress show removal without episode coordinates",
 )
+
+
+# Keep the Trakt removal selector strictly Boolean once the parent type is resolved.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trakt/TraktHistoryService.kt",
+    """            val movieMatch = isMovie != false && item.movie?.ids?.matchesTarget(target, typeKnown = isMovie != null) == true
+            val showMatch = isMovie != true &&
+                item.show?.ids?.matchesTarget(target, typeKnown = isMovie != null) == true &&""",
+    """            val movieMatch = isMovie && item.movie?.ids?.matchesTarget(target, typeKnown = true) == true
+            val showMatch = !isMovie &&
+                item.show?.ids?.matchesTarget(target, typeKnown = true) == true &&""",
+    "use resolved Trakt parent type without nullable selector ambiguity",
+)
