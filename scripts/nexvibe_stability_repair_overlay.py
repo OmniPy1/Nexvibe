@@ -680,11 +680,11 @@ patch(
 # lifecycle clock that retains it for exactly the same measured duration.
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
-    "import androidx.compose.animation.togetherWith\\n",
-    "import androidx.compose.animation.togetherWith\\n"
-    "import androidx.compose.animation.fadeOut\\n"
-    "import androidx.compose.animation.core.LinearEasing\\n"
-    "import androidx.compose.animation.core.tween\\n",
+    "import androidx.compose.animation.togetherWith\n",
+    "import androidx.compose.animation.togetherWith\n"
+    "import androidx.compose.animation.fadeOut\n"
+    "import androidx.compose.animation.core.LinearEasing\n"
+    "import androidx.compose.animation.core.tween\n",
     "poster outgoing lifecycle transition imports",
 )
 patch(
