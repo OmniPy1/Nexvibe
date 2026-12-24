@@ -1473,3 +1473,68 @@ patch(
     "read the source anchor without registering a second RememberObserver owner",
 )
 print("Poster artwork borrows the outgoing shelf source without extending its RememberObserver lifetime.")
+
+
+# Debrid/download result messages are surfaced from coroutine scopes after resolving
+# a source. Fetch localized text suspendably rather than blocking those scopes.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/debrid/DirectDebridResolver.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking Debrid result-message import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/debrid/DirectDebridResolver.kt",
+    """fun DirectDebridPlayableResult.toastMessage(): String? =
+    when (this) {
+        is DirectDebridPlayableResult.Success -> null
+        DirectDebridPlayableResult.MissingApiKey -> runBlocking { getString(Res.string.debrid_missing_api_key) }
+        DirectDebridPlayableResult.NotCached -> runBlocking { getString(Res.string.debrid_not_cached) }
+        DirectDebridPlayableResult.Stale -> runBlocking { getString(Res.string.debrid_stream_stale) }
+        DirectDebridPlayableResult.Error -> runBlocking { getString(Res.string.debrid_resolve_failed) }
+    }""",
+    """suspend fun DirectDebridPlayableResult.toastMessage(): String? =
+    when (this) {
+        is DirectDebridPlayableResult.Success -> null
+        DirectDebridPlayableResult.MissingApiKey -> getString(Res.string.debrid_missing_api_key)
+        DirectDebridPlayableResult.NotCached -> getString(Res.string.debrid_not_cached)
+        DirectDebridPlayableResult.Stale -> getString(Res.string.debrid_stream_stale)
+        DirectDebridPlayableResult.Error -> getString(Res.string.debrid_resolve_failed)
+    }""",
+    "resolve Debrid result messages suspendingly",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/downloads/DownloadsModels.kt",
+    "import kotlinx.coroutines.runBlocking\n",
+    "",
+    "remove blocking download result-message import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/downloads/DownloadsModels.kt",
+    """    fun toastMessage(): String = runBlocking {
+        when (this@DownloadEnqueueResult) {
+            Started -> getString(Res.string.downloads_enqueue_started)
+            Replaced -> getString(Res.string.downloads_enqueue_replaced)
+            MissingUrl -> getString(Res.string.downloads_enqueue_missing_url)
+            UnsupportedFormat -> getString(Res.string.downloads_enqueue_unsupported_format)
+            P2pDisabled -> getString(Res.string.downloads_enqueue_p2p_disabled)
+        }
+    }""",
+    """    suspend fun toastMessage(): String =
+        when (this@DownloadEnqueueResult) {
+            Started -> getString(Res.string.downloads_enqueue_started)
+            Replaced -> getString(Res.string.downloads_enqueue_replaced)
+            MissingUrl -> getString(Res.string.downloads_enqueue_missing_url)
+            UnsupportedFormat -> getString(Res.string.downloads_enqueue_unsupported_format)
+            P2pDisabled -> getString(Res.string.downloads_enqueue_p2p_disabled)
+        }""",
+    "resolve download enqueue messages suspendingly",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/streams/StreamsScreen.kt",
+    "            NuvioToastController.show(result.toastMessage())",
+    "            downloadScope.launch { NuvioToastController.show(result.toastMessage()) }",
+    "show download queue message from the existing coroutine scope",
+)
+print("Moved Debrid and download result-message localization off runBlocking.")
