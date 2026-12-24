@@ -1337,7 +1337,7 @@ if "import androidx.compose.runtime.Composable" not in runtime_format_source:
         raise SystemExit("Runtime format guard: package declaration is missing.")
     runtime_format_source = runtime_format_source.replace(
         package_line,
-        package_line + "\\n\\nimport androidx.compose.runtime.Composable",
+        package_line + "\n\nimport androidx.compose.runtime.Composable",
         1,
     )
 runtime_format_path.write_text(runtime_format_source, encoding="utf-8")
