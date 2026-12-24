@@ -261,10 +261,6 @@ private fun Modifier.barBackdrop(
     apply_lens(project)
     print("Liquid Glass material overlay finished")
 
-
-if __name__ == "__main__":
-    main(Path(sys.argv[1]))
-
 LENS_MARKER = "LIQUID_GLASS_LENS_V1"
 
 SHADER_BODY = r"""
@@ -469,3 +465,6 @@ def apply_lens(project: Path) -> None:
             text = text.replace(old_import, new_import, 1)
     bar.write_text(text, encoding="utf-8")
     print("Applied liquid glass lens")
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
