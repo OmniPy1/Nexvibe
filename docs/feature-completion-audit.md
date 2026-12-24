@@ -27,6 +27,7 @@ Baseline: the tracked Nexvibe 4.0.6 source ZIP plus the repository overlays appl
 - Full Android TV D-pad/remote/accessibility validation on physical TV hardware.
 - Authenticated phone-as-remote pairing. This requires expiring/revocable pairing credentials, replay protection, local-network authentication and explicit user approval; no unauthenticated LAN control should be added.
 - Transactional Safe Mode rollback and preview-mode isolation.
+- WebAssembly support in the JavaScript add-on runtime. The current `WasmBridge` and `WebAssembly.instantiate` bindings are placeholders; add-ons that require WASM extraction or execution are not supported.
 - Full-device migration. This is separate from a profile backup and would require explicit credential re-authentication and download-library reconciliation.
 
 ## Validation boundary
