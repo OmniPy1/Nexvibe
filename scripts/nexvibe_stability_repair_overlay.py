@@ -1071,4 +1071,25 @@ if (
     or 'systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")' not in robolectric_build_source
 ):
     raise SystemExit("Robolectric mirror guard: runtime repository properties were not applied.")
+
 print("Configured Robolectric runtime downloads to use the Google-hosted Maven Central mirror.")
+
+# NavDisplay settles its AnimatedContent transition first, then removes the old
+# Scene in a follow-up composition pass. Let that final frame run before asserting
+# the outgoing entry's DisposableEffect has cleared the request and released art.
+patch(
+    "composeApp/src/androidHostTest/kotlin/com/nexvibe/app/navigation/PosterNavigationTest.kt",
+    """        compose.mainClock.advanceTimeBy(200)
+        compose.runOnIdle {
+            assertNull(motion.active)""",
+    """        compose.mainClock.advanceTimeBy(200)
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle {
+            assertNull(
+                motion.active,
+                "The poster request should clear after Navigation3 removes the settled source scene; " +
+                    "elapsed=${motion.active?.elapsedMillis}, shelfMounted=$shelfMounted",
+            )""",
+    "wait for the settled Navigation3 scene cleanup frame before asserting poster disposal",
+)
+
