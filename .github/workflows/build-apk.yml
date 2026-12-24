@@ -353,6 +353,9 @@ jobs:
           hero_fill = repo_root / "scripts" / "hero_trailer_fill_overlay.py"
           if hero_fill.is_file():
               run_overlay(hero_fill)
+          liquid_glass_material = repo_root / "scripts" / "liquid_glass_material_overlay.py"
+          if liquid_glass_material.is_file():
+              run_overlay(liquid_glass_material)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
