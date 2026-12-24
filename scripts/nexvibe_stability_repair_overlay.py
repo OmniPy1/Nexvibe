@@ -1040,3 +1040,37 @@ if "elapsed.value >= PosterOpenMotion.DurationMillis.toFloat()" not in poster_mo
 
 poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
 print("Verified poster completion is owned by the settled outgoing shelf transition.")
+
+
+# Navigation3 resolves the forward transition from the destination Scene metadata.
+# A fade attached to the outgoing NavEntry is therefore ignored on push. Put the
+# finite exit on the incoming entry's transitionSpec so AnimatedContent receives
+# a real initialContentExit and can dispose the source shelf when the scene settles.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    """        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+        }
+        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith fadeOut(
+                animationSpec = tween(PosterOpenMotion.DurationMillis, easing = LinearEasing),
+            )
+        }""",
+    """        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith fadeOut(
+                animationSpec = tween(PosterOpenMotion.DurationMillis, easing = LinearEasing),
+            )
+        }
+        state.active?.from -> entry.metadata""",
+    "place finite outgoing shelf exit on destination scene metadata",
+)
+
+poster_transition_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt"
+poster_transition_source = poster_transition_path.read_text(encoding="utf-8")
+if (
+    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
+    "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
+    or "state.active?.from -> entry.metadata + NavDisplay.transitionSpec" in poster_transition_source
+):
+    raise SystemExit("Poster transition guard: finite exit must be owned by destination scene metadata.")
+print("Verified the forward-navigation destination scene owns the finite outgoing shelf exit.")
