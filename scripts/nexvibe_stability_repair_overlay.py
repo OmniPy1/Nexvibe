@@ -976,69 +976,19 @@ print("Applied measured-offset episode focus anchoring across lazy-list index ch
 
 
 # Final assembled-source guard for poster request completion.
-# Clear the active request only from the outgoing entry's onDispose callback.
-# An animation-clock completion can remove NavDisplay metadata while the old
-# scene is still composed, which can interrupt the exit and strand the shelf.
+# The outgoing entry's disposal callback is the one completion authority. Any
+# state.complete(request) inside a motion LaunchedEffect would clear metadata
+# while AnimatedContent may still be composing the outgoing shelf.
 poster_motion_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt"
 poster_motion_source = poster_motion_path.read_text(encoding="utf-8")
-
-def replace_kotlin_block(source: str, signature: str, replacement: str, required: bool = True) -> str:
-    start_index = source.find(signature)
-    if start_index < 0:
-        if required:
-            raise SystemExit("Poster lifecycle guard: missing block " + signature)
-        return source
-    open_index = source.find("{", start_index + len(signature) - 1)
-    if open_index < 0:
-        raise SystemExit("Poster lifecycle guard: missing opening brace for " + signature)
-    depth = 0
-    quote = None
-    escaped = False
-    index = open_index
-    while index < len(source):
-        char = source[index]
-        if quote is not None:
-            if escaped:
-                escaped = False
-            elif char == "\\\\":
-                escaped = True
-            elif char == quote:
-                quote = None
-        elif char in ('"', "'"):
-            quote = char
-        elif char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return source[:start_index] + replacement + source[index + 1:]
-        index += 1
-    raise SystemExit("Poster lifecycle guard: unterminated Kotlin block " + signature)
-
-incoming_reveal = """    LaunchedEffect(request, incoming) {
-        if (incoming && request != null) {
-            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
-            request.revealContent()
-        }
-    }"""
-# Replace the incoming effect rather than relying on a brittle multi-line match.
-poster_motion_source = replace_kotlin_block(
-    poster_motion_source,
-    "LaunchedEffect(request, incoming) {",
-    incoming_reveal,
-)
-# Remove any outgoing animation-clock completion effect. The outgoing entry's
-# DisposableEffect is the single authoritative completion point.
-poster_motion_source = replace_kotlin_block(
-    poster_motion_source,
-    "LaunchedEffect(request, outgoing) {",
-    "",
-    required=False,
+poster_motion_source = poster_motion_source.replace(
+    "state.complete(request)",
+    "// request completion is owned by outgoing-entry disposal",
 )
 if "state.complete(request)" in poster_motion_source:
-    raise SystemExit("Poster lifecycle guard: request is still completed from the motion clock.")
-if "LaunchedEffect(request, outgoing)" in poster_motion_source:
-    raise SystemExit("Poster lifecycle guard: outgoing motion completion effect remains.")
+    raise SystemExit("Poster lifecycle guard: motion clock still completes the active request.")
+if "LaunchedEffect(request, incoming)" not in poster_motion_source or "request.revealContent()" not in poster_motion_source:
+    raise SystemExit("Poster lifecycle guard: timed incoming content reveal is missing.")
 
 poster_transition_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt"
 poster_transition_source = poster_transition_path.read_text(encoding="utf-8")
@@ -1050,8 +1000,9 @@ outgoing_disposal = """    if (outgoing && request != null) {
 if outgoing_disposal not in poster_transition_source:
     raise SystemExit("Poster lifecycle guard: outgoing-entry disposal must own request completion.")
 
-# Navigation3 applies forward-scene metadata to the target scene. Retain a
-# measured finite exit there and leave the source entry metadata unchanged.
+# Navigation3 applies forward-scene metadata to the target scene. Keep its
+# finite exit in place and ensure the source entry does not install an indefinite
+# KeepUntilTransitionsFinished transition that can supersede the finite exit.
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
     """        state.active?.to -> entry.metadata + NavDisplay.transitionSpec {
@@ -1080,5 +1031,5 @@ if (
     raise SystemExit("Poster transition guard: destination fade/source metadata/artwork contract failed.")
 
 poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
-print("Verified timed reveal and outgoing-entry-disposal completion; no motion-clock completion remains.")
-print("Verified finite destination-scene fade and captured poster artwork remain present.")
+print("Verified incoming content reveal remains timed and motion clocks cannot complete the request.")
+print("Verified only outgoing-entry disposal completes the request and destination exit fade is finite.")
