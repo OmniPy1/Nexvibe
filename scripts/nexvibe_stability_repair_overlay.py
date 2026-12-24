@@ -129,6 +129,7 @@ patch(
         .dp
 ''',
     "compact mobile hero sizing",
+    already="HERO_CAST_PREVIEW_V1",
 )
 
 # Debug builds may manually check for updates. Automatic checks stay disabled in
