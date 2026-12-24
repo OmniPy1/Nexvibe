@@ -1051,21 +1051,8 @@ poster_transition_path.write_text(poster_transition_source, encoding="utf-8")
 print("Verified timed reveal only; request completion happens exclusively on outgoing-entry disposal.")
 print("Verified finite target-scene exit, source retention sentinel, and captured poster artwork.")
 
-# Nexvibe CI: keep Robolectric's runtime SDK fetches on the reachable Maven Central mirror.
-# Robolectric downloads android-all outside Gradle's dependency resolver. Keep its
-# runtime fetcher on the same Google-hosted Maven Central mirror used in settings.gradle.kts.
-robolectric_build_path = ROOT / "composeApp/build.gradle.kts"
-if not robolectric_build_path.is_file():
-    raise SystemExit("Robolectric mirror guard: composeApp/build.gradle.kts is missing.")
-robolectric_build_source = robolectric_build_path.read_text(encoding="utf-8")
-robolectric_mirror_config = """# Nexvibe CI: keep Robolectric's runtime SDK fetches on the reachable Maven Central mirror.
-tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    systemProperty("robolectric.dependency.repo.id", "GoogleHostedMavenCentral")
-    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
-}"""
-if robolectric_mirror_config not in robolectric_build_source:
-    if "# Keep Robolectric runtime SDK downloads on the same reachable Maven Central mirror
-# used for Gradle dependency resolution. Robolectric's fetcher bypasses Gradle repositories.
+# Route Robolectric's Android SDK artifacts through the same reachable Maven Central mirror
+# used by Gradle. Robolectric downloads these runtime jars outside Gradle dependency resolution.
 robolectric_build_path = ROOT / "composeApp/build.gradle.kts"
 if not robolectric_build_path.is_file():
     raise SystemExit("Robolectric mirror guard: composeApp/build.gradle.kts is missing.")
