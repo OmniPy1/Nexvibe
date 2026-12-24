@@ -362,6 +362,9 @@ jobs:
           hero_cast_preview = repo_root / "scripts" / "hero_cast_preview_fix.py"
           if hero_cast_preview.is_file():
               run_overlay(hero_cast_preview)
+          hero_nav_lower = repo_root / "scripts" / "hero_nav_lower_fix.py"
+          if hero_nav_lower.is_file():
+              run_overlay(hero_nav_lower)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
