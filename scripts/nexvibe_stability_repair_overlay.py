@@ -1134,13 +1134,13 @@ print("Fixed poster artwork layer ownership: the source card owns composition li
 # The shared edge-fade modifier keeps the preview and its playing state visually aligned.
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    "import androidx.compose.ui.graphics.Color\\n",
-    "import androidx.compose.ui.draw.drawWithCache\\nimport androidx.compose.ui.graphics.Brush\\nimport androidx.compose.ui.graphics.Color\\n",
+    "import androidx.compose.ui.graphics.Color\n",
+    "import androidx.compose.ui.draw.drawWithCache\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\n",
     "trailer preview edge-fade imports",
 )
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    "import org.jetbrains.compose.resources.stringResource\\n",
+    "import org.jetbrains.compose.resources.stringResource\n",
     """import org.jetbrains.compose.resources.stringResource
 
 internal const val TrailerPreviewAspectRatio = 16f / 9f
@@ -1198,8 +1198,8 @@ patch(
 
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt",
-    "import com.nexvibe.app.features.trailer.TrailerPlayer\\n",
-    "import com.nexvibe.app.features.trailer.TrailerPlayer\\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\\n",
+    "import com.nexvibe.app.features.trailer.TrailerPlayer\n",
+    "import com.nexvibe.app.features.trailer.TrailerPlayer\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\n",
     "trailer popup shared aspect-ratio import",
 )
 patch(
@@ -1219,8 +1219,8 @@ patch(
 
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
-    "import com.nexvibe.app.features.details.MetaTrailer\\n",
-    "import com.nexvibe.app.features.details.MetaTrailer\\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\\nimport com.nexvibe.app.features.trailer.trailerPreviewEdgeFade\\n",
+    "import com.nexvibe.app.features.details.MetaTrailer\n",
+    "import com.nexvibe.app.features.details.MetaTrailer\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\nimport com.nexvibe.app.features.trailer.trailerPreviewEdgeFade\n",
     "trailer cards shared frame and fade imports",
 )
 patch(
