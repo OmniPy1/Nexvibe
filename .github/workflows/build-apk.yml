@@ -338,6 +338,9 @@ jobs:
           phase3_feature_overlay = repo_root / "scripts" / "phase3_feature_completion_overlay.py"
           if phase3_feature_overlay.is_file():
               run_overlay(phase3_feature_overlay)
+          nuvio_hero_blend_overlay = repo_root / "scripts" / "nuvio_hero_blend_overlay.py"
+          if nuvio_hero_blend_overlay.is_file():
+              run_overlay(nuvio_hero_blend_overlay)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
