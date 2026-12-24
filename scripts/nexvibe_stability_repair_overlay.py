@@ -1301,8 +1301,8 @@ print("Removed blocking localized runtime formatting from home, detail, tablet, 
 # repository/notification callers, and use composable variants in UI trees.
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/i18n/LocalizedUiText.kt",
-    "import androidx.compose.runtime.Composable\n",
-    "import androidx.compose.runtime.Composable\nimport org.jetbrains.compose.resources.stringResource\n",
+    "import org.jetbrains.compose.resources.getString\n",
+    "import org.jetbrains.compose.resources.getString\nimport androidx.compose.runtime.Composable\nimport org.jetbrains.compose.resources.stringResource\n",
     "add composable resource support for localized UI labels",
 )
 patch(
@@ -1427,6 +1427,13 @@ for relative_path, replacements in ui_label_replacements.items():
         elif new_name not in ui_source:
             raise SystemExit(f"Localized UI label guard: neither {old_name} nor {new_name} exists in {relative_path}")
     ui_path.write_text(ui_source, encoding="utf-8")
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/library/LibrarySavedContent.kt",
+    "?.let(::localizedMediaTypeLabelText)",
+    "?.let { localizedMediaTypeLabelText(it) }",
+    "invoke composable media-type label in an inline UI lambda",
+)
 
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeRow.kt",
