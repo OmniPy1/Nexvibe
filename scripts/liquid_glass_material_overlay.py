@@ -258,8 +258,214 @@ private fun Modifier.barBackdrop(
         print("Applied bar backdrop")
     else:
         print("Backdrop already applied")
+    apply_lens(project)
     print("Liquid Glass material overlay finished")
 
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]))
+
+LENS_MARKER = "LIQUID_GLASS_LENS_V1"
+
+SHADER_BODY = r"""
+// LIQUID_GLASS_LENS_V1
+uniform shader backdrop;
+uniform float2 resolution;
+uniform float density;
+uniform float outset;
+uniform float glowStrength;
+uniform float refraction;
+uniform float dispersion;
+
+half3 sampleLight(float2 position, float2 tangent) {
+    float2 spread = tangent * density * 10.0;
+    return backdrop.eval(position).rgb * 0.5
+        + backdrop.eval(position - spread).rgb * 0.25
+        + backdrop.eval(position + spread).rgb * 0.25;
+}
+
+half4 main(float2 position) {
+    if (resolution.x < 2.0 || resolution.y < 2.0) return half4(0.0);
+    float2 halfSize = resolution * 0.5 - outset;
+    float radius = max(halfSize.y, 1.0);
+    float2 local = position - resolution * 0.5;
+    float2 capsule = float2(max(abs(local.x) - halfSize.x + radius, 0.0), local.y);
+    float distanceToCenter = length(capsule);
+    float distanceToEdge = distanceToCenter - radius;
+    float coverage = 1.0 - smoothstep(-0.5, 0.5, distanceToEdge);
+    if (coverage <= 0.0) return half4(0.0);
+
+    float2 normal = float2(capsule.x * sign(local.x), capsule.y) / max(distanceToCenter, 0.001);
+    float2 tangent = float2(-normal.y, normal.x);
+    float depth = max(-distanceToEdge, 0.0) / max(density, 1.0);
+    half3 raw = backdrop.eval(position).rgb;
+    float luma = dot(raw, half3(0.2126, 0.7152, 0.0722));
+    half3 saturated = clamp(mix(half3(luma), raw, 1.45), 0.0, 1.0);
+    half3 surface = mix(saturated, half3(28.0, 28.0, 30.0) / 255.0, 0.42);
+    if (depth >= 16.0 || glowStrength <= 0.0) return half4(surface * coverage, coverage);
+
+    float rim = exp(-0.0565 * depth - 0.0322 * depth * depth);
+    float upperLight = 0.18 + 0.82 * pow(max(-normal.y, 0.0), 0.65);
+    float bend = pow(rim, 0.18);
+    float bendPx = density * (4.0 + 16.0 * clamp(refraction, 0.0, 1.0)) * bend;
+    float split = density * 2.2 * clamp(dispersion, 0.0, 1.0) * rim;
+    half3 refracted;
+    if (split > 0.4) {
+        half r = backdrop.eval(position - normal * (bendPx + split)).r;
+        half g = backdrop.eval(position - normal * bendPx).g;
+        half b = backdrop.eval(position - normal * max(bendPx - split, 0.0)).b;
+        refracted = half3(r, g, b);
+        float refractedLuma = dot(refracted, half3(0.2126, 0.7152, 0.0722));
+        refracted = clamp(mix(half3(refractedLuma), refracted, 1.35), 0.0, 1.0);
+    } else {
+        refracted = sampleLight(position - normal * bendPx, tangent);
+    }
+    float diffuse = smoothstep(0.0, 3.0, depth) * upperLight * rim * glowStrength;
+    float spec = pow(max(-normal.y, 0.0), 6.0) * rim * glowStrength;
+    half3 color = mix(surface, refracted, 0.55 * diffuse) + half3(spec * 0.55);
+    return half4(clamp(color, 0.0, 1.0) * coverage, coverage);
+}
+"""
+
+LENS_FUNCTION = """
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun RefractedGlassBar(
+    hazeState: HazeState,
+    modifier: Modifier,
+    glowStrength: Float,
+    refraction: Float = 0.7f,
+    dispersion: Float = 0.22f,
+) {
+    // LIQUID_GLASS_LENS_V1 — blur is already behind this layer. The shader only refracts that sample.
+    val context = LocalContext.current
+    val shader = remember {
+        try {
+            RuntimeShader(GlassBarShader)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+    val attach = remember { mutableStateOf(false) }
+    LaunchedEffect(shader) {
+        if (shader == null) {
+            markLensFailed(context)
+            return@LaunchedEffect
+        }
+        val preferences = lensPreferences(context)
+        val pid = android.os.Process.myPid()
+        if (preferences.getString(LensProbeKey, null) != "ok") {
+            preferences.edit().putString(LensProbeKey, "attempting:" + pid).commit()
+        }
+        androidx.compose.runtime.withFrameNanos { }
+        attach.value = true
+        androidx.compose.runtime.withFrameNanos { }
+        preferences.edit().putString(LensProbeKey, "ok").commit()
+    }
+    Box(
+        modifier
+            .layout { measurable, constraints ->
+                val outset = 24.dp.roundToPx()
+                val placeable = measurable.measure(constraints.offset(outset * 2, outset * 2))
+                layout(placeable.width - outset * 2, placeable.height - outset * 2) {
+                    placeable.place(-outset, -outset)
+                }
+            }
+            .graphicsLayer {
+                renderEffect = null
+                val glass = shader
+                if (!attach.value || glass == null || size.width < 2f || size.height < 2f) return@graphicsLayer
+                try {
+                    glass.setFloatUniform("resolution", size.width, size.height)
+                    glass.setFloatUniform("density", density)
+                    glass.setFloatUniform("outset", 24.dp.roundToPx().toFloat())
+                    glass.setFloatUniform("glowStrength", glowStrength)
+                    glass.setFloatUniform("refraction", refraction.coerceIn(0f, 1f))
+                    glass.setFloatUniform("dispersion", dispersion.coerceIn(0f, 1f))
+                    renderEffect = RenderEffect.createRuntimeShaderEffect(glass, "backdrop").asComposeRenderEffect()
+                } catch (_: Throwable) {
+                    renderEffect = null
+                }
+            }
+            .barBackdrop(hazeState),
+    )
+}
+
+private const val LensProbeKey = "liquid_glass_lens_probe"
+
+private fun lensPreferences(context: Context) =
+    context.getSharedPreferences("nuvio_theme_settings", Context.MODE_PRIVATE)
+
+private fun markLensFailed(context: Context) {
+    lensPreferences(context).edit().putString(LensProbeKey, "failed").commit()
+}
+
+@Composable
+private fun rememberLensAllowed(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        val preferences = lensPreferences(context)
+        val saved = preferences.getString(LensProbeKey, null)
+        val pid = android.os.Process.myPid()
+        if (saved == "failed") return@remember false
+        if (saved != null && saved.startsWith("attempting:")) {
+            val previous = saved.removePrefix("attempting:").toIntOrNull()
+            if (previous != null && previous != pid) {
+                preferences.edit().putString(LensProbeKey, "failed").commit()
+                return@remember false
+            }
+        }
+        true
+    }
+}
+"""
+
+
+def apply_lens(project: Path) -> None:
+    bar = project / "composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarSurface.kt"
+    shader = project / "composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarShader.kt"
+    if not bar.is_file() or not shader.is_file():
+        raise SystemExit("Liquid Glass lens sources missing")
+    shader.write_text(
+        "package com.nexvibe.app.core.ui.glass\n\ninternal const val GlassBarShader = \"\"\"" + SHADER_BODY + "\"\"\"\n",
+        encoding="utf-8",
+    )
+    text = bar.read_text(encoding="utf-8")
+    if LENS_MARKER in text:
+        print("Lens already applied")
+        return
+    gate = "if (false && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hazeState?.blurEnabled == true && glowStrength > 0f)"
+    gated = (
+        "val lensAllowed = rememberLensAllowed()\n"
+        "    if (glassEnabled && lensAllowed && !glassPreferences.reduceTransparency && glassPreferences.refraction > 0 && "
+        "Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hazeState?.blurEnabled == true && glowStrength > 0f)"
+    )
+    if gate not in text:
+        raise SystemExit("Liquid Glass lens gate missing")
+    text = text.replace(gate, gated, 1)
+    call = "RefractedGlassBar(hazeState, Modifier.matchParentSize(), glowStrength)"
+    called = (
+        "RefractedGlassBar(hazeState, Modifier.matchParentSize(), glowStrength, "
+        "glassPreferences.refraction.coerceIn(0, 100) / 100f, "
+        "glassPreferences.highlight.coerceIn(0, 100) / 100f)"
+    )
+    if call not in text:
+        raise SystemExit("Liquid Glass lens call missing")
+    text = text.replace(call, called, 1)
+    start = text.find("@RequiresApi(Build.VERSION_CODES.TIRAMISU)\n@Composable\nprivate fun RefractedGlassBar")
+    end = text.find("\nprivate fun Modifier.barBackdrop", start)
+    if start < 0 or end < 0:
+        raise SystemExit("Liquid Glass lens function missing")
+    text = text[:start] + LENS_FUNCTION.strip() + "\n" + text[end:]
+    imports = [
+        ("import android.graphics.RenderEffect\n", "import android.content.Context\nimport android.graphics.RenderEffect\n"),
+        ("import androidx.compose.runtime.Composable\n", "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.LaunchedEffect\nimport androidx.compose.runtime.mutableStateOf\n"),
+        ("import androidx.compose.ui.Modifier\n", "import androidx.compose.ui.Modifier\nimport androidx.compose.ui.platform.LocalContext\n"),
+    ]
+    for old_import, new_import in imports:
+        if new_import.strip() not in text:
+            if old_import not in text:
+                raise SystemExit("Liquid Glass lens import anchor missing")
+            text = text.replace(old_import, new_import, 1)
+    bar.write_text(text, encoding="utf-8")
+    print("Applied liquid glass lens")
