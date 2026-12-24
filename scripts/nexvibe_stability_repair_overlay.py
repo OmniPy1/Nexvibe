@@ -1016,12 +1016,13 @@ outgoing_disposal = """    if (outgoing && request != null) {
 if outgoing_disposal not in poster_transition_source:
     raise SystemExit("Poster lifecycle guard: outgoing-entry disposal must own request completion.")
 
-# Normalize the entire NavEntry metadata block instead of depending on whichever
-# earlier overlay shape happened to be present. Nav3 selects the target Scene
-# transition for a forward push, so the target receives the finite exit while
-# the source retains its sentinel for back/cancel/disposal behavior.
+# Normalize the complete NavEntry metadata block. NavDisplay uses the incoming
+# entry's transition spec for the push: its finite exit fades the outgoing shelf
+# while keeping that shelf composed for the same measured duration. Do not attach
+# KeepUntilTransitionsFinished to the source entry: that sentinel prevents the
+# outgoing entry from being disposed and strands the active request.
 metadata_start = poster_transition_source.find("    val metadata = when (key) {")
-metadata_end = poster_transition_source.find("\n    return NavEntry(", metadata_start)
+metadata_end = poster_transition_source.find("\\n    return NavEntry(", metadata_start)
 if metadata_start < 0 or metadata_end < 0:
     raise SystemExit("Poster transition guard: metadata when-block boundaries are missing.")
 metadata_block = """    val metadata = when (key) {
@@ -1030,26 +1031,23 @@ metadata_block = """    val metadata = when (key) {
                 animationSpec = tween(PosterOpenMotion.DurationMillis, easing = LinearEasing),
             )
         }
-        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
-            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
-        }
         else -> entry.metadata
     }"""
 poster_transition_source = poster_transition_source[:metadata_start] + metadata_block + poster_transition_source[metadata_end:]
+poster_transition_source = poster_transition_source.replace("import androidx.compose.animation.ExitTransition\\n", "")
 
 if (
-    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
+    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\\n"
     "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
-    or "state.active?.from -> entry.metadata + NavDisplay.transitionSpec {\n"
-    "            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished" not in poster_transition_source
+    or "KeepUntilTransitionsFinished" in poster_transition_source
     or "PosterNavigationArtwork(request)" not in poster_transition_source
 ):
-    raise SystemExit("Poster transition guard: finite target exit, source retention sentinel or poster artwork is missing.")
+    raise SystemExit("Poster transition guard: finite incoming transition, no source keep-alive sentinel, or poster artwork is missing.")
 
 poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
 poster_transition_path.write_text(poster_transition_source, encoding="utf-8")
 print("Verified timed reveal only; request completion happens exclusively on outgoing-entry disposal.")
-print("Verified finite target-scene exit, source retention sentinel, and captured poster artwork.")
+print("Verified finite incoming transition, outgoing-entry disposal, and captured poster artwork.")
 
 # Route Robolectric's Android SDK artifacts through the same reachable Maven Central mirror
 # used by Gradle. Robolectric downloads these runtime jars outside Gradle dependency resolution.
