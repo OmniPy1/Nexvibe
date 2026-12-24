@@ -829,3 +829,76 @@ patch(
     "        if (removed.isNotEmpty()) TraktSyncRepository.commit(TraktMutationReceipt.PlaybackRemoved(removed))",
     "commit confirmed playback deletion without racing a remote refresh",
 )
+
+
+# Preserve the parent media type when removing Trakt progress.
+
+# Watch-progress entries already carry the canonical parent type. Pass it through
+# so a series row without episode coordinates cannot be confused with a movie
+# that shares its TMDB ID. Keep the old coordinate-based fallback for callers
+# that do not yet provide a parent type.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trakt/TraktHistoryService.kt",
+    "    suspend fun removePlayback(contentId: String, season: Int?, episode: Int?) {",
+    "    suspend fun removePlayback(\n"
+    "        contentId: String,\n"
+    "        season: Int?,\n"
+    "        episode: Int?,\n"
+    "        parentMetaType: String? = null,\n"
+    "    ) {",
+    "pass explicit parent type into Trakt playback removal",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trakt/TraktHistoryService.kt",
+    """        val isMovie = when {
+            season == null && episode == null -> true
+            season != null && episode != null -> false
+            else -> null
+        }""",
+    """        val isMovie = when (parentMetaType?.trim()?.lowercase()) {
+            "movie", "film" -> true
+            "series", "show", "tv" -> false
+            null, "" -> when {
+                season == null && episode == null -> true
+                season != null && episode != null -> false
+                else -> return
+            }
+            else -> return
+        }""",
+    "use explicit Trakt parent type before coordinate fallback",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trakt/TraktTrackingProgressProvider.kt",
+    """                        season = entry.seasonNumber,
+                        episode = entry.episodeNumber,
+                    )""",
+    """                        season = entry.seasonNumber,
+                        episode = entry.episodeNumber,
+                        parentMetaType = entry.parentMetaType,
+                    )""",
+    "preserve movie or series type when removing progress",
+)
+patch(
+    "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/trakt/TraktHistoryServiceTest.kt",
+    """    @Test
+    fun `a playback Trakt already removed is dropped locally`() = runBlocking {""",
+    """    @Test
+    fun `removing a series without episode coordinates still removes the show playback`() = runBlocking {
+        val show = traktShow("tt0944947", 1399, 1390, "Game of Thrones", episodes = listOf())
+        seed(syncedSnapshot().copy(
+            playback = listOf(episodePlayback(22, show, 1, 2, 40f, "2026-12-02T00:00:00Z")),
+        ))
+        respond = { response("", status = 204) }
+
+        TraktHistoryService.removePlayback("tmdb:1399", null, null, parentMetaType = "series")
+
+        assertEquals(listOf("DELETE /sync/playback/22"), requests.map {
+            "${it.method} ${it.url.substringAfter("api.trakt.tv")}"
+        })
+        assertTrue(TraktSyncRepository.state.value.snapshot.playback.isEmpty())
+    }
+
+    @Test
+    fun `a playback Trakt already removed is dropped locally`() = runBlocking {""",
+    "regress show removal without episode coordinates",
+)
