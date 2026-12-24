@@ -1710,3 +1710,38 @@ patch(
                                     trailerErrorMessage = null""",
     "normalize trailer error notice dismissal cleanup",
 )
+
+
+# Regression test the playback lease against simultaneous screen ownership.
+coordinator_test_path = ROOT / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/trailer/TrailerPlaybackCoordinatorTest.kt"
+coordinator_test_path.parent.mkdir(parents=True, exist_ok=True)
+coordinator_test_path.write_text("""package com.nexvibe.app.features.trailer
+
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class TrailerPlaybackCoordinatorTest {
+    @Test
+    fun onlyOneHeroSurfaceCanOwnTrailerPlaybackAtATime() {
+        val first = Any()
+        val second = Any()
+        try {
+            assertTrue(TrailerPlaybackCoordinator.claimIfAvailable(first))
+            assertFalse(TrailerPlaybackCoordinator.claimIfAvailable(second))
+            assertSame(first, TrailerPlaybackCoordinator.activeOwner)
+
+            TrailerPlaybackCoordinator.release(first)
+            assertNull(TrailerPlaybackCoordinator.activeOwner)
+
+            assertTrue(TrailerPlaybackCoordinator.claimIfAvailable(second))
+            assertSame(second, TrailerPlaybackCoordinator.activeOwner)
+        } finally {
+            TrailerPlaybackCoordinator.release(first)
+            TrailerPlaybackCoordinator.release(second)
+        }
+    }
+}
+""", encoding="utf-8")
