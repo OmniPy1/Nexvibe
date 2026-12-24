@@ -1294,3 +1294,144 @@ private fun formatEpisodeRuntime(runtimeMinutes: Int): String {""",
     "resolve episode runtime labels within composition",
 )
 print("Removed blocking localized runtime formatting from home, detail, tablet, and episode surfaces.")
+
+
+# Compose-facing localized labels must not go through resourceString(), whose
+# compatibility path blocks with runBlocking. Keep synchronous helpers for
+# repository/notification callers, and use composable variants in UI trees.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/i18n/LocalizedUiText.kt",
+    "import androidx.compose.runtime.Composable\n",
+    "import androidx.compose.runtime.Composable\nimport org.jetbrains.compose.resources.stringResource\n",
+    "add composable resource support for localized UI labels",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/i18n/LocalizedUiText.kt",
+    """fun localizedSeasonEpisodeCode(seasonNumber: Int?, episodeNumber: Int?): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            resourceString("S${seasonNumber} E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
+            }
+        episodeNumber != null ->
+            resourceString("E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_episode_only, episodeNumber)
+            }
+        else -> null
+    }""",
+    """fun localizedSeasonEpisodeCode(seasonNumber: Int?, episodeNumber: Int?): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            resourceString("S${seasonNumber} E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
+            }
+        episodeNumber != null ->
+            resourceString("E${episodeNumber}") {
+                getString(Res.string.compose_player_episode_code_episode_only, episodeNumber)
+            }
+        else -> null
+    }
+
+@Composable
+fun localizedEpisodeTitleText(episodeTitle: String?, episodeNumber: Int? = null): String? {
+    val title = episodeTitle?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    val match = genericEpisodeTitleRegex.matchEntire(title) ?: return title
+    val number = match.groupValues[1].toIntOrNull() ?: episodeNumber ?: return title
+    return "${stringResource(Res.string.streams_episode_fallback_title)} $number"
+}
+
+@Composable
+fun localizedSeasonEpisodeCodeText(seasonNumber: Int?, episodeNumber: Int?): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            stringResource(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
+        episodeNumber != null ->
+            stringResource(Res.string.compose_player_episode_code_episode_only, episodeNumber)
+        else -> null
+    }
+
+@Composable
+fun localizedMediaTypeLabelText(type: String): String =
+    when (type.trim().lowercase()) {
+        "movie" -> stringResource(Res.string.media_movies)
+        "series" -> stringResource(Res.string.media_series)
+        "anime" -> stringResource(Res.string.media_anime)
+        "channel" -> stringResource(Res.string.media_channels)
+        "tv" -> stringResource(Res.string.media_tv)
+        else -> type.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    }""",
+    "add non-blocking composable localized label variants",
+)
+
+ui_label_replacements = {
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/ContinueWatchingText.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeContinueWatchingSection.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailSeriesContent.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/EpisodeWatchedActionSheet.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeRow.kt": (
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeCard.kt": (
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/shuffle/EpisodeShuffleSheet.kt": (
+        ("localizedSeasonEpisodeCode", "localizedSeasonEpisodeCodeText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerOverlays.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/FoldControls.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerTimeline.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerControls.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/player/PlayerEpisodesPanel.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/streams/StreamsScreen.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/streams/StreamsTabletLayout.kt": (
+        ("localizedEpisodeTitle", "localizedEpisodeTitleText"),
+    ),
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/library/LibrarySavedContent.kt": (
+        ("localizedMediaTypeLabel", "localizedMediaTypeLabelText"),
+    ),
+}
+for relative_path, replacements in ui_label_replacements.items():
+    ui_path = ROOT / relative_path
+    if not ui_path.is_file():
+        raise SystemExit(f"Localized UI label guard: missing {relative_path}")
+    ui_source = ui_path.read_text(encoding="utf-8")
+    for old_name, new_name in replacements:
+        if old_name in ui_source:
+            ui_source = ui_source.replace(old_name, new_name)
+        elif new_name not in ui_source:
+            raise SystemExit(f"Localized UI label guard: neither {old_name} nor {new_name} exists in {relative_path}")
+    ui_path.write_text(ui_source, encoding="utf-8")
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/calendar/CalendarEpisodeRow.kt",
+    "private fun episodeLine(entry: CalendarEntry): String {",
+    "@Composable\nprivate fun episodeLine(entry: CalendarEntry): String {",
+    "resolve calendar episode line with composable localized resource helper",
+)
+print("Moved episode title, season/episode code, and media-type labels on Compose screens off the blocking resource helper.")
