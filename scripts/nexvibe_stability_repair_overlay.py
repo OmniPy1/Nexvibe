@@ -1375,8 +1375,8 @@ meta_details_path.write_text(meta_details_source, encoding="utf-8")
 
 patch(
     "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt",
-    "import com.nexvibe.app.features.details.rankedHeroTrailers\\n",
-    "import com.nexvibe.app.features.details.directPlaybackUrlOrNull\\nimport com.nexvibe.app.features.details.rankedHeroTrailers\\n",
+    "import com.nexvibe.app.features.details.rankedHeroTrailers\n",
+    "import com.nexvibe.app.features.details.directPlaybackUrlOrNull\nimport com.nexvibe.app.features.details.rankedHeroTrailers\n",
     "home hero direct media extension import",
 )
 patch(
@@ -1424,7 +1424,7 @@ coordinator_decl = """internal object TrailerPlaybackCoordinator {
     }
 }"""
 if "internal object TrailerPlaybackCoordinator" not in coordinator_source:
-    coordinator_source = coordinator_source.rstrip() + "\\n\\n" + coordinator_decl + "\\n"
+    coordinator_source = coordinator_source.rstrip() + "\n\n" + coordinator_decl + "\n"
 coordinator_path.write_text(coordinator_source, encoding="utf-8")
 patch(
     "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt",
