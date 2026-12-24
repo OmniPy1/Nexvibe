@@ -1093,3 +1093,34 @@ patch(
     "wait for the settled Navigation3 scene cleanup frame before asserting poster disposal",
 )
 
+# The poster artwork borrows the request's source layer for drawing; it must not
+# remember the RememberObserver a second time. That extra registration extends
+# the layer lifetime beyond source-entry disposal and makes cleanup dependent on
+# a later, unrelated recomposition of the incoming scene.
+poster_artwork_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationArtwork.kt"
+poster_artwork_source = poster_artwork_path.read_text(encoding="utf-8")
+remembered_source = "    val source = remember(request) { request.anchor.source } ?: return"
+borrowed_source = """    // The navigation request owns the lifted layer until the outgoing entry is disposed.
+    // Do not remember the RememberObserver again here: the shelf composition owns its
+    // lifetime, while isLifted keeps it alive across the transition.
+    val source = request.anchor.source ?: return"""
+if remembered_source in poster_artwork_source:
+    if poster_artwork_source.count(remembered_source) != 1:
+        raise SystemExit("Poster lifecycle guard: expected exactly one artwork source registration.")
+    poster_artwork_source = poster_artwork_source.replace(remembered_source, borrowed_source, 1)
+elif borrowed_source not in poster_artwork_source:
+    raise SystemExit("Poster lifecycle guard: artwork source ownership shape is unrecognized.")
+remember_import = "import androidx.compose.runtime.remember\\n"
+if remember_import in poster_artwork_source:
+    if poster_artwork_source.count(remember_import) != 1:
+        raise SystemExit("Poster lifecycle guard: unexpected remember import count in artwork.")
+    poster_artwork_source = poster_artwork_source.replace(remember_import, "", 1)
+if (
+    "remember(request)" in poster_artwork_source
+    or "import androidx.compose.runtime.remember" in poster_artwork_source
+    or "val source = request.anchor.source ?: return" not in poster_artwork_source
+):
+    raise SystemExit("Poster lifecycle guard: artwork must borrow, not separately remember, the source layer.")
+poster_artwork_path.write_text(poster_artwork_source, encoding="utf-8")
+print("Fixed poster artwork layer ownership: the source card owns composition lifetime; the active request owns the lift.")
+
