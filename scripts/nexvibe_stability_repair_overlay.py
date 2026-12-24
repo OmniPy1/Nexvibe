@@ -1679,3 +1679,34 @@ if (
 ):
     raise SystemExit("Trailer cleanup guard found obsolete async state references.")
 print("Removed obsolete asynchronous trailer extraction state; native source selection is synchronous.")
+
+
+# Keep the error-only trailer notice in the same in-house screen without the removed mode gate.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                        if (inAppTrailerPlaybackEnabled) {
+                            TrailerPlayerPopup(""",
+    """                        TrailerPlayerPopup(""",
+    "remove obsolete external/in-app trailer mode gate around error notice",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                            )
+                        }
+
+                        TrackingListPickerDialog(""",
+    """                            )
+
+                        TrackingListPickerDialog(""",
+    "keep trailer error notice inline without the old mode wrapper",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                                onDismiss = {
+                                                            trailerPlaybackSource = null
+                                    trailerErrorMessage = null""",
+    """                                onDismiss = {
+                                    trailerPlaybackSource = null
+                                    trailerErrorMessage = null""",
+    "normalize trailer error notice dismissal cleanup",
+)
