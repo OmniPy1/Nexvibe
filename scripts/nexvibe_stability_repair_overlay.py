@@ -1631,3 +1631,49 @@ for rel, imports in [
 
 # The user-facing setting only controls whether hero previews run, not whether
 # trailer taps escape into a different app/player.
+
+
+# Remove obsolete asynchronous trailer-extraction state from the direct-media-only flow.
+meta_details_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt"
+meta_details_source = meta_details_path.read_text(encoding="utf-8")
+
+def replace_once(source: str, old: str, new: str, label: str) -> str:
+    if new in source and old not in source:
+        return source
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"Trailer cleanup expected one {label} anchor, found {count}.")
+    return source.replace(old, new, 1)
+
+meta_details_source = replace_once(
+    meta_details_source,
+    """                val trailerScope = rememberCoroutineScope()
+                var selectedTrailer by remember(meta.id) { mutableStateOf<MetaTrailer?>(null) }
+                var trailerPlaybackSource by remember(meta.id) { mutableStateOf<TrailerPlaybackSource?>(null) }
+                var trailerLoading by remember(meta.id) { mutableStateOf(false) }
+                var trailerErrorMessage by remember(meta.id) { mutableStateOf<String?>(null) }
+                var trailerRequestToken by remember(meta.id) { mutableIntStateOf(0) }""",
+    """                var selectedTrailer by remember(meta.id) { mutableStateOf<MetaTrailer?>(null) }
+                var trailerPlaybackSource by remember(meta.id) { mutableStateOf<TrailerPlaybackSource?>(null) }
+                var trailerErrorMessage by remember(meta.id) { mutableStateOf<String?>(null) }""",
+    "remove obsolete asynchronous trailer states",
+)
+for old, new, label in [
+    ("                        trailerRequestToken += 1\n", "", "remove unused trailer request token"),
+    ("                        trailerLoading = false\n", "", "remove unused trailer loading flag"),
+    ("                            trailerLoading = false\n", "", "remove obsolete trailer loading assignment"),
+    ("                            trailerRequestToken += 1\n", "", "remove obsolete trailer request invalidation"),
+    ("                                selectedTrailer != null && !trailerLoading)", "                                selectedTrailer != null)", "remove asynchronous loading gate"),
+    (" && !trailerLoading && trailerErrorMessage != null,", " && trailerErrorMessage != null,", "remove obsolete loading visibility gate"),
+    ("                                isLoading = trailerLoading,", "                                isLoading = false,", "make error notice synchronously non-loading"),
+]:
+    meta_details_source = meta_details_source.replace(old, new)
+meta_details_path.write_text(meta_details_source, encoding="utf-8")
+
+if (
+    "trailerLoading" in meta_details_source
+    or "trailerRequestToken" in meta_details_source
+    or "trailerScope" in meta_details_source
+):
+    raise SystemExit("Trailer cleanup guard found obsolete async state references.")
+print("Removed obsolete asynchronous trailer extraction state; native source selection is synchronous.")
