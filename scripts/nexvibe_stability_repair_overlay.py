@@ -1762,19 +1762,25 @@ if "val trailerNoPlayableStreamMessage = stringResource(Res.string.trailer_no_pl
         1,
     )
 
-old_resolver = """                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id) {
-                    { trailer ->
-                        val directUrl = trailer.directPlaybackUrlOrNull()
-                        selectedTrailer = trailer
-                        trailerPlaybackSource = directUrl?.let { TrailerPlaybackSource(videoUrl = it) }
-                        trailerErrorMessage = if (directUrl == null) {
-                            getString(Res.string.trailer_no_playable_stream)
-                        } else {
-                            null
-                        }
-                    }
-                }"""
-new_resolver = """                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id, trailerNoPlayableStreamMessage) {
+# Rebuild trailer selection, failure handling and dismissal as one idempotent in-hero flow.
+# Resolve all localized strings in composition; callbacks must never call suspend getString().
+meta_details_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt"
+meta_details_source = meta_details_path.read_text(encoding="utf-8")
+
+localized_message = "                val trailerNoPlayableStreamMessage = stringResource(Res.string.trailer_no_playable_stream)"
+if localized_message not in meta_details_source:
+    state_anchor = "                var selectedTrailer by remember(meta.id) { mutableStateOf<MetaTrailer?>(null) }"
+    if meta_details_source.count(state_anchor) != 1:
+        raise SystemExit("Trailer localized-message insertion anchor is missing or ambiguous.")
+    meta_details_source = meta_details_source.replace(state_anchor, localized_message + "\n" + state_anchor, 1)
+
+resolve_start = "                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id)"
+resolve_end = "                val primaryVideoId = seriesStreamVideoId ?: seriesAction?.videoId ?: meta.id"
+resolve_start_index = meta_details_source.find(resolve_start)
+resolve_end_index = meta_details_source.find(resolve_end, resolve_start_index)
+if resolve_start_index < 0 or resolve_end_index < 0:
+    raise SystemExit("Direct trailer resolver boundaries were not found.")
+resolver = """                val resolveTrailer: (MetaTrailer) -> Unit = remember(meta.id, trailerNoPlayableStreamMessage) {
                     { trailer ->
                         val directUrl = trailer.directPlaybackUrlOrNull()
                         if (directUrl == null) {
@@ -1782,65 +1788,63 @@ new_resolver = """                val resolveTrailer: (MetaTrailer) -> Unit = re
                         } else {
                             selectedTrailer = trailer
                             trailerPlaybackSource = TrailerPlaybackSource(videoUrl = directUrl)
+                            heroTrailerReady = false
+                            heroTrailerFinished = false
                         }
                     }
-                }"""
-if old_resolver in meta_details_source:
-    meta_details_source = meta_details_source.replace(old_resolver, new_resolver, 1)
-elif new_resolver not in meta_details_source:
-    raise SystemExit("Native trailer resolver shape is unrecognized.")
+                }
+"""
+meta_details_source = meta_details_source[:resolve_start_index] + resolver + meta_details_source[resolve_end_index:]
 
-old_error_callback = """                    val onSelectedTrailerHeroError: () -> Unit = {
-                        if (selectedTrailer != null) {
-                            trailerPlaybackSource = null
-                            trailerErrorMessage = getString(Res.string.trailer_no_playable_stream)
-                            heroTrailerReady = false
-                        } else {
-                            advancePreview()
-                        }
-                    }"""
-new_error_callback = """                    val onSelectedTrailerHeroError: () -> Unit = {
+callback_start = "                    val onSelectedTrailerHeroError: () -> Unit = {"
+callback_end = "                    val onHeroTrailerFinished: () -> Unit = {"
+callback_start_index = meta_details_source.find(callback_start)
+callback_end_index = meta_details_source.find(callback_end, callback_start_index)
+if callback_start_index < 0 or callback_end_index < 0:
+    raise SystemExit("Selected-trailer hero error callback boundaries were not found.")
+callback = """                    val onSelectedTrailerHeroError: () -> Unit = {
                         if (selectedTrailer != null) {
                             com.nexvibe.app.core.ui.NuvioToastController.show(trailerNoPlayableStreamMessage)
                             trailerPlaybackSource = null
                             selectedTrailer = null
                             heroTrailerReady = false
+                            heroTrailerFinished = true
                         } else {
                             advancePreview()
                         }
-                    }"""
-if old_error_callback in meta_details_source:
-    meta_details_source = meta_details_source.replace(old_error_callback, new_error_callback, 1)
-elif new_error_callback not in meta_details_source:
-    raise SystemExit("Selected-trailer failure callback shape is unrecognized.")
+                    }
+"""
+meta_details_source = meta_details_source[:callback_start_index] + callback + meta_details_source[callback_end_index:]
 
-# The separate TrailerPlayerPopup was only an error shell, not a playback surface.
-# Remove it so every trailer interaction remains in the same portrait hero canvas.
-popup_start = meta_details_source.find("                        TrailerPlayerPopup(\n")
-popup_end_marker = "                        TrackingListPickerDialog("
+# Selected trailer playback is already handled by DetailHero. Remove the old landscape error/player sheet.
+popup_start = meta_details_source.find("                        TrailerPlayerPopup(")
 if popup_start >= 0:
-    popup_end = meta_details_source.find(popup_end_marker, popup_start)
+    popup_end_anchor = "\n\n                        TrackingListPickerDialog("
+    popup_end = meta_details_source.find(popup_end_anchor, popup_start)
     if popup_end < 0:
-        raise SystemExit("Could not locate the end of the obsolete trailer error sheet.")
-    meta_details_source = (
-        meta_details_source[:popup_start] +
-        popup_end_marker +
-        meta_details_source[popup_end + len(popup_end_marker):]
-    )
-if "TrailerPlayerPopup(" in meta_details_source:
-    raise SystemExit("A separate trailer player popup remains in the details screen.")
-
-meta_details_source = meta_details_source.replace(
-    "                var trailerErrorMessage by remember(meta.id) { mutableStateOf<String?>(null) }\n",
-    "",
-)
-if "trailerErrorMessage" in meta_details_source:
-    raise SystemExit("Obsolete trailer error-sheet state remains in the details screen.")
-
-# Drop the now-unused component import.
+        raise SystemExit("Could not safely locate the end of the obsolete trailer popup.")
+    meta_details_source = meta_details_source[:popup_start] + meta_details_source[popup_end + 2:]
 meta_details_source = meta_details_source.replace(
     "import com.nexvibe.app.features.details.components.TrailerPlayerPopup\n",
     "",
 )
+
+# Remove stale popup state/assignments left by the earlier migration.
+clean_lines = []
+for line in meta_details_source.splitlines():
+    if "trailerErrorMessage" in line or "trailerLoading" in line or "trailerRequestToken" in line or "trailerScope" in line:
+        continue
+    clean_lines.append(line)
+meta_details_source = "\n".join(clean_lines) + "\n"
+
+if (
+    "TrailerPlayerPopup(" in meta_details_source
+    or "trailerErrorMessage" in meta_details_source
+    or "trailerLoading" in meta_details_source
+    or "trailerRequestToken" in meta_details_source
+    or "getString(Res.string.trailer_no_playable_stream)" in meta_details_source
+    or "onSelectedTrailerHeroError" not in meta_details_source
+):
+    raise SystemExit("In-hero trailer cleanup verification failed.")
 meta_details_path.write_text(meta_details_source, encoding="utf-8")
-print("Trailer taps and failures now stay on the shared portrait hero; unavailable sources use the shared in-app toast.")
+print("Trailer playback, failure and dismissal now use only the shared portrait hero and in-app toast.")
