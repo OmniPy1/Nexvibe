@@ -1,39 +1,36 @@
-# Nexvibe feature completion audit
+# Nexvibe 4.0.6 feature completion audit
 
-Baseline: **Nexvibe Android 4.0.6**. This audit distinguishes existing functionality, newly integrated improvements, and items that still require device/server validation.
+Baseline: the tracked Nexvibe 4.0.6 source ZIP plus the repository overlays applied by `.github/workflows/build-apk.yml`. This audit records what is present in that assembled source, not planned work.
 
-## Existing foundation
+## Implemented in the assembled source
 
-- Downloads queue with progress, pause/resume, retry, background transfer recovery, completed-file playback, subtitles and episode metadata.
-- Multiple profiles, profile PIN support, local/cloud state synchronization and legacy migration.
-- Watch parties, playback telemetry, player recovery, a native media-server subsystem, and Android home-screen widget.
-- Episode-release notifications and configurable delivery hour (6 AM–11 PM local time).
-- Session-only Source Health metrics and stream-history/source ranking.
-- Initial startup Crash Safe Mode that pauses third-party add-on catalogs after repeated incomplete starts.
-- Leanback launch category for Android TV. Full D-pad navigation and phone remote pairing are not yet certified.
+- Downloads queue and per-source download entry points, subject to source eligibility.
+- Multiple profiles, profile PIN support, profile settings synchronization and legacy migration.
+- Initial Android startup crash-loop Safe Mode, including third-party add-on catalog isolation and recovery entry point.
+- Session-only Source Health aggregates: hostname, coarse outcome, startup time and error label, with a clear-session action. This is not persistent provider history.
+- Episode-release notification enablement and configurable delivery hour (6 AM–11 PM), with profile settings synchronization. Quiet hours are not implemented.
+- Optional Android TV Leanback launcher eligibility. This does not certify D-pad focus order, remote behavior or accessibility on a physical TV.
+- Android home-screen widget with playback state/progress and download status counts. Continue Watching episode shortcuts and richer controls are not implemented.
+- Sentry consent controls and network breadcrumb URL scrubbing. A separate user-triggered diagnostics export is not implemented.
+- Person/cast artwork improvements, including portrait sizing, TMDB candidate fallbacks, stable person identity and image caching.
+- Material Expressive theming and the Liquid Glass theme work in the source/overlay set.
+- Recent stability repairs for focused-episode positioning, Trakt movie/show playback deletion, poster transition lifecycle, external-player callbacks and chooser behavior.
 
-## Phase-two and phase-three integration
+## Not implemented in this source build
 
-- **Source Health:** session-level host success/failure and average startup metrics, with profile-level clearing. It avoids recording raw stream paths, query strings, credentials, cookies or tokens.
-- **Episode notifications:** configurable local delivery hour, per-profile settings sync, and quiet hours with daytime and midnight-crossing windows. Alerts due during quiet hours are moved to the configured end time.
-- **Actor images:** full-width 2:3 person portraits; original TMDB profile artwork first with h632 and w185 fallbacks; shared Coil memory/disk cache, bounded disk preloading, stable numeric person identity, and failure fallback.
-- **Encrypted backup/restore:** passphrase-protected AES-GCM export/import with PBKDF2-HMAC-SHA256 key derivation, restore preview, size/integrity checks, and document-picker storage. It includes profile settings (with Kids Mode policy), collections, watched entries and playback progress.
-- **Backup exclusions:** account/provider credentials, PINs, raw stream URLs and downloaded media are intentionally not included. A restore applies the portable data to the active profile while preserving local credentials and PINs. This is a privacy-preserving profile backup, not a byte-for-byte app/device clone.
-- **Diagnostics export:** privacy-filtered JSON with app/device versions, Safe Mode state and aggregate source-health metrics. It excludes watched titles, full stream URLs, query parameters, tokens and credentials.
-- **Kids Mode:** profile-PIN-gated enable/disable and age-limit changes, age-rating filtering on home rows, detail entry and direct stream selection. Unknown or missing ratings fail closed while Kids Mode is enabled.
-- **Home-screen widget:** Continue Watching percentage/episode progress, with media-title display explicitly off by default and opt-in per profile. Existing downloads shortcut remains.
+- Encrypted user-selected backup/export and restore with encryption, integrity validation, restore preview, schema compatibility and conflict-safe merge. The existing migration path is not a substitute for a user backup.
+- Kids Mode: PIN-gated child profile, configurable age limits, fail-closed unknown ratings and consistent enforcement across Home, Search, Details and direct playback. Existing parental-guide warnings are not Kids Mode.
+- Notification quiet hours, broader per-profile notification preferences, deduplication and permission-recovery flows. Only the delivery-hour setting is present.
+- Persistent provider-health history, last-known-good selection, ranking explanations and a user-facing health dashboard. Current Source Health is session-only.
+- Continue Watching widget content, episode shortcuts and download shortcuts beyond the existing status/count presentation.
+- Privacy-filtered, user-triggered diagnostics export. Existing Sentry redaction is separate and does not provide a diagnostics bundle.
+- Full Android TV D-pad/remote/accessibility validation on physical TV hardware.
+- Authenticated phone-as-remote pairing. This requires expiring/revocable pairing credentials, replay protection, local-network authentication and explicit user approval; no unauthenticated LAN control should be added.
+- Transactional Safe Mode rollback and preview-mode isolation.
+- Full-device migration. This is separate from a profile backup and would require explicit credential re-authentication and download-library reconciliation.
 
-## Still requiring dedicated validation or a separate backend
+## Validation boundary
 
-1. **Safe Mode rollback:** initial crash-loop recovery and third-party add-on isolation are present. A broad transactional rollback of all recently changed settings and preview-mode isolation remains follow-on work.
-2. **Provider Health Center:** current host health is session-only. Persistent per-provider reliability history, last-known-good selection and a user-facing history dashboard remain incomplete.
-3. **Android TV navigation:** Leanback launchability is wired, but D-pad focus order, remote key behavior and accessibility must be tested on a real Android TV device.
-4. **Phone-as-remote pairing:** do not add an unauthenticated LAN remote. This needs a receiver-side authenticated transport, pairing secret/expiry, replay protection, and explicit user approval before it is safe.
-5. **Kids Mode coverage:** ratings vary by region and provider. The current common mappings fail closed for unknown labels; real catalogs and direct playback paths must be tested with regional ratings before describing this as comprehensive parental control.
-6. **Backup scope:** credentials and downloaded files are intentionally excluded. A future encrypted full-device migration would need explicit credential re-authentication and download-library reconciliation.
-7. **Diagnostics:** the export is opt-in and privacy-filtered; review the generated JSON before sharing it. Sentry's separate consent controls remain unchanged.
-8. **Visual/runtime certification:** player cropping, Liquid Glass switching, theme persistence, trailer transitions and UI state preservation still require physical-device validation on the target OnePlus device.
+The workflow runs source preflight, the Compose/Android host test suite, debug and release APK builds, package/version checks and APK signature verification. A successful CI run is not a substitute for installing and exercising the app on the target OnePlus device or a physical Android TV.
 
-## Build and test policy
-
-The Android workflow applies reviewed overlays to the pinned source archive, runs project/source checks, executes the Compose Multiplatform test suite, builds debug and release APKs, validates package/version metadata, and verifies permanent release signing. A successful CI build does not replace device-level UX and playback verification.
+Do not mark the outstanding items complete until each has source implementation, appropriate tests and the required device/server validation.
