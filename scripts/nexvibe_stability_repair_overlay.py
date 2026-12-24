@@ -1128,128 +1128,130 @@ poster_artwork_path.write_text(poster_artwork_source, encoding="utf-8")
 print("Fixed poster artwork layer ownership: the source card owns composition lifetime; the active request owns the lift.")
 
 
-
-# Nexvibe trailer preview frame consistency: the card and player share one canvas.
-# Trailer thumbnails are already 16:9; lock the playback sheet to that same frame.
-# The shared edge-fade modifier keeps the preview and its playing state visually aligned.
+# Trailer-row selection reuses the same full-bleed portrait detail hero as autoplay previews.
+# This is intentionally NOT a landscape popup: DetailHero already owns the shared
+# poster/video bounds, ZOOM fill behavior, logo placement, and top/bottom fades.
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    "import androidx.compose.ui.graphics.Color\n",
-    "import androidx.compose.ui.draw.drawWithCache\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\n",
-    "trailer preview edge-fade imports",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                val heroTrailerSourceUrl = heroTrailerPlaybackSource
+                    ?.videoUrl
+                    ?.takeIf { it.isNotBlank() && heroTrailerPlaybackEnabled && !heroTrailerFinished && !isLeavingDetails }
+                val heroTrailerSourceAudioUrl = heroTrailerPlaybackSource
+                    ?.audioUrl
+                    ?.takeIf { heroTrailerSourceUrl != null && it.isNotBlank() }""",
+    """                val activeHeroTrailerPlaybackSource = if (selectedTrailer != null) {
+                    trailerPlaybackSource
+                } else {
+                    heroTrailerPlaybackSource
+                }
+                val heroTrailerSourceUrl = activeHeroTrailerPlaybackSource
+                    ?.videoUrl
+                    ?.takeIf {
+                        it.isNotBlank() &&
+                            (selectedTrailer != null || heroTrailerPlaybackEnabled && !heroTrailerFinished) &&
+                            !isLeavingDetails
+                    }
+                val heroTrailerSourceAudioUrl = activeHeroTrailerPlaybackSource
+                    ?.audioUrl
+                    ?.takeIf { heroTrailerSourceUrl != null && it.isNotBlank() }""",
+    "use the selected trailer as the detail hero's active media source",
 )
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    "import org.jetbrains.compose.resources.stringResource\n",
-    """import org.jetbrains.compose.resources.stringResource
-
-internal const val TrailerPreviewAspectRatio = 16f / 9f
-
-/** Keep trailer thumbnails and their playing state visually consistent. */
-internal fun Modifier.trailerPreviewEdgeFade(): Modifier = drawWithCache {
-    val edgeFade = Brush.verticalGradient(
-        colorStops = arrayOf(
-            0.00f to Color.Black.copy(alpha = 0.34f),
-            0.18f to Color.Transparent,
-            0.82f to Color.Transparent,
-            1.00f to Color.Black.copy(alpha = 0.46f),
-        ),
-        startY = 0f,
-        endY = size.height.coerceAtLeast(1f),
-    )
-    onDrawWithContent {
-        drawContent()
-        drawRect(edgeFade)
-    }
-}
-""",
-    "shared trailer preview frame and vertical fade",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                    val previewVisible = heroTrailerPlayWhenReady()
+                    LaunchedEffect(previewVisible) {""",
+    """                    val previewVisible = heroTrailerPlayWhenReady()
+                    LaunchedEffect(selectedTrailer, heroTrailerSourceUrl) {
+                        if (selectedTrailer != null && heroTrailerSourceUrl != null) {
+                            // A selected trailer replaces the autoplay clip in the same hero viewport.
+                            heroTrailerReady = false
+                            heroTrailerMuted = true
+                        }
+                    }
+                    LaunchedEffect(previewVisible) {""",
+    "reset hero readiness when the selected trailer replaces the preview",
 )
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    """                resizeMode = PlayerResizeMode.Fit,
-            )""",
-    """                resizeMode = if (onExitFullscreen == null) PlayerResizeMode.Zoom else PlayerResizeMode.Fit,
-                showPreviewEdgeFade = onExitFullscreen == null,
-            )""",
-    "preview playback crop and edge-fade mode",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                        heroTrailerSourceUrl != null &&
+                            selectedTrailer == null &&
+                            !isLeavingDetails &&""",
+    """                        heroTrailerSourceUrl != null &&
+                            (selectedTrailer == null && heroTrailerPlaybackEnabled ||
+                                selectedTrailer != null && !trailerLoading) &&
+                            !isLeavingDetails &&""",
+    "allow selected trailer playback in the existing detail hero",
 )
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    """    state: TrailerPlaybackState,
-    resizeMode: PlayerResizeMode,
-) {""",
-    """    state: TrailerPlaybackState,
-    resizeMode: PlayerResizeMode,
-    showPreviewEdgeFade: Boolean,
-) {""",
-    "trailer playback edge-fade parameter",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                val listState = rememberLazyListState()
+                val heroStretchState = rememberHeroStretchState(listState)""",
+    """                val listState = rememberLazyListState()
+                LaunchedEffect(selectedTrailer) {
+                    if (selectedTrailer != null) {
+                        listState.animateScrollToItem(0)
+                    }
+                }
+                val heroStretchState = rememberHeroStretchState(listState)""",
+    "bring the shared hero viewport into view when a trailer is selected",
 )
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt",
-    """        modifier = Modifier.fillMaxSize(),
-        playWhenReady = state.playWhenReady""",
-    """        modifier = Modifier.fillMaxSize().then(
-            if (showPreviewEdgeFade) Modifier.trailerPreviewEdgeFade() else Modifier
-        ),
-        playWhenReady = state.playWhenReady""",
-    "apply the shared top and bottom fade to trailer playback",
-)
-
-patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt",
-    "import com.nexvibe.app.features.trailer.TrailerPlayer\n",
-    "import com.nexvibe.app.features.trailer.TrailerPlayer\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\n",
-    "trailer popup shared aspect-ratio import",
-)
-patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt",
-    """                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(playbackState.snapshot.let { snapshot ->
-                        if (snapshot.videoWidth > 0 && snapshot.videoHeight > 0)
-                            snapshot.videoWidth.toFloat() / snapshot.videoHeight else 16f / 9f
-                    }),""",
-    """                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(TrailerPreviewAspectRatio)
-                    .clip(RoundedCornerShape(16.dp)),""",
-    "lock trailer playback to preview-card aspect ratio and rounded frame",
-)
-
-patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
-    "import com.nexvibe.app.features.details.MetaTrailer\n",
-    "import com.nexvibe.app.features.details.MetaTrailer\nimport com.nexvibe.app.features.trailer.TrailerPreviewAspectRatio\nimport com.nexvibe.app.features.trailer.trailerPreviewEdgeFade\n",
-    "trailer cards shared frame and fade imports",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                    val onHeroTrailerFinished: () -> Unit = {
+                        heroTrailerReady = false
+                        heroTrailerFinished = true
+                    }""",
+    """                    val onHeroTrailerFinished: () -> Unit = {
+                        heroTrailerReady = false
+                        if (selectedTrailer != null) {
+                            trailerRequestToken += 1
+                            selectedTrailer = null
+                            trailerPlaybackSource = null
+                            trailerLoading = false
+                            trailerErrorMessage = null
+                        }
+                        heroTrailerFinished = true
+                    }""",
+    "finish selected hero trailer cleanly without leaving a second player open",
 )
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
-    ".aspectRatio(16f / 9f)",
-    ".aspectRatio(TrailerPreviewAspectRatio)",
-    "use shared trailer preview aspect ratio",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    "onHeroTrailerError = advancePreview,",
+    """onHeroTrailerError = {
+                                    if (selectedTrailer != null) {
+                                        trailerPlaybackSource = null
+                                        trailerLoading = false
+                                        trailerErrorMessage = getString(Res.string.trailer_no_playable_stream)
+                                        heroTrailerReady = false
+                                    } else {
+                                        advancePreview()
+                                    }
+                                },""",
+    "route selected trailer playback errors to the existing error sheet",
 )
 patch(
-    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt",
-    """                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.2f))
-            )""",
-    """                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.2f))
-                .trailerPreviewEdgeFade()
-            )""",
-    "add the same top and bottom fade to trailer preview cards",
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    "visible = selectedTrailer != null,",
+    "visible = selectedTrailer != null && trailerPlaybackSource == null && !trailerLoading && trailerErrorMessage != null,",
+    "show trailer sheet only for an error or unavailable source",
 )
 
-# Guard the final source shape so a later change cannot silently restore per-video sizing.
-trailer_player = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trailer/TrailerPlayer.kt").read_text(encoding="utf-8")
-trailer_popup = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/TrailerPlayerPopup.kt").read_text(encoding="utf-8")
-trailer_cards = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailTrailersSection.kt").read_text(encoding="utf-8")
+# Verify the shared hero remains a portrait, full-bleed canvas with both fades;
+# the player and poster use the exact same measured heroHeight.
+detail_hero_path = ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt"
+detail_hero_source = detail_hero_path.read_text(encoding="utf-8")
+android_hero_path = ROOT / "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt"
+android_hero_source = android_hero_path.read_text(encoding="utf-8")
+meta_screen_source = (ROOT / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt").read_text(encoding="utf-8")
 if (
-    "internal const val TrailerPreviewAspectRatio = 16f / 9f" not in trailer_player
-    or "showPreviewEdgeFade = onExitFullscreen == null" not in trailer_player
-    or ".aspectRatio(TrailerPreviewAspectRatio)" not in trailer_popup
-    or "playbackState.snapshot.let { snapshot ->" in trailer_popup
-    or ".aspectRatio(TrailerPreviewAspectRatio)" not in trailer_cards
-    or ".trailerPreviewEdgeFade()" not in trailer_cards
+    "val heroHeight = detailHeroHeight(maxWidth - verticalBarWidth(), isTablet)" not in detail_hero_source
+    or ".height(heroHeight)" not in detail_hero_source
+    or "HeroTrailerPlayerSurface(" not in detail_hero_source
+    or "height(trailerTopShadeHeight)" not in detail_hero_source
+    or "height(trailerBottomFadeHeight)" not in detail_hero_source
+    or "RESIZE_MODE_ZOOM" not in android_hero_source
+    or "activeHeroTrailerPlaybackSource = if (selectedTrailer != null)" not in meta_screen_source
+    or "selectedTrailer == null && heroTrailerPlaybackEnabled" not in meta_screen_source
 ):
-    raise SystemExit("Trailer frame consistency guard failed.")
-print("Verified fixed 16:9 trailer playback frame and matching top/bottom card fades.")
+    raise SystemExit("Cinematic hero trailer frame/fade consistency guard failed.")
+print("Verified selected trailers reuse the exact full-bleed portrait detail hero, including its crop and top/bottom fades.")
