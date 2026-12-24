@@ -1255,3 +1255,43 @@ if (
 ):
     raise SystemExit("Cinematic hero trailer frame/fade consistency guard failed.")
 print("Verified selected trailers reuse the exact full-bleed portrait detail hero, including its crop and top/bottom fades.")
+
+# Direct in-house media policy. YouTube IDs are discovery data, not native playback URLs.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/HeroTrailerSelector.kt",
+    """internal fun MetaTrailer.youtubePlaybackUrl(): String =""",
+    """internal fun MetaTrailer.directPlaybackUrlOrNull(): String? =
+    normalizedPreview().url?.takeIf { it.isNotBlank() }
+
+internal fun MetaTrailer.youtubePlaybackUrl(): String =""",
+    "direct native trailer media helper",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                    val onHeroTrailerReady: () -> Unit = {
+                        if (!heroTrailerFinished) {
+                            com.nexvibe.app.ViewingStats.trailer("Preview ready")
+                            heroTrailerReady = true
+                        }
+                    }
+                    val onHeroTrailerFinished: () -> Unit = {""",
+    """                    val onHeroTrailerReady: () -> Unit = {
+                        if (!heroTrailerFinished) {
+                            com.nexvibe.app.ViewingStats.trailer("Preview ready")
+                            heroTrailerReady = true
+                        }
+                    }
+                    val onSelectedTrailerHeroError: () -> Unit = {
+                        if (selectedTrailer != null) {
+                            trailerPlaybackSource = null
+                            trailerLoading = false
+                            trailerErrorMessage = getString(Res.string.trailer_no_playable_stream)
+                            heroTrailerReady = false
+                        } else {
+                            advancePreview()
+                        }
+                    }
+                    val onHeroTrailerFinished: () -> Unit = {""",
+    "shared phone/tablet selected-trailer error callback",
+)
