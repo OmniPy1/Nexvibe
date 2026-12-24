@@ -1050,3 +1050,27 @@ poster_motion_path.write_text(poster_motion_source, encoding="utf-8")
 poster_transition_path.write_text(poster_transition_source, encoding="utf-8")
 print("Verified timed reveal only; request completion happens exclusively on outgoing-entry disposal.")
 print("Verified finite target-scene exit, source retention sentinel, and captured poster artwork.")
+
+# Nexvibe CI: keep Robolectric's runtime SDK fetches on the reachable Maven Central mirror.
+# Robolectric downloads android-all outside Gradle's dependency resolver. Keep its
+# runtime fetcher on the same Google-hosted Maven Central mirror used in settings.gradle.kts.
+robolectric_build_path = ROOT / "composeApp/build.gradle.kts"
+if not robolectric_build_path.is_file():
+    raise SystemExit("Robolectric mirror guard: composeApp/build.gradle.kts is missing.")
+robolectric_build_source = robolectric_build_path.read_text(encoding="utf-8")
+robolectric_mirror_config = """# Nexvibe CI: keep Robolectric's runtime SDK fetches on the reachable Maven Central mirror.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.id", "GoogleHostedMavenCentral")
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+}"""
+if robolectric_mirror_config not in robolectric_build_source:
+    if "# Nexvibe CI: keep Robolectric's runtime SDK fetches on the reachable Maven Central mirror." in robolectric_build_source:
+        raise SystemExit("Robolectric mirror guard: conflicting or incomplete configuration already exists.")
+    robolectric_build_source = robolectric_build_source.rstrip() + "\\n\\n" + robolectric_mirror_config + "\\n"
+    robolectric_build_path.write_text(robolectric_build_source, encoding="utf-8")
+if (
+    'systemProperty("robolectric.dependency.repo.id", "GoogleHostedMavenCentral")' not in robolectric_build_source
+    or 'systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")' not in robolectric_build_source
+):
+    raise SystemExit("Robolectric mirror guard: runtime repository properties were not applied.")
+print("Configured Robolectric runtime downloads to use the Google-hosted Maven Central mirror.")
