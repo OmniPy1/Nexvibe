@@ -701,3 +701,122 @@ patch(
 )
 
 print("Applied focused-episode anchoring and finite poster source lifecycle repairs.")
+
+
+# --- Final root-cause repairs for the 4.0.6 host-test failures. ---
+
+# A TMDB identifier can collide across movie and show catalogues. The remove-progress
+# contract carries season/episode for series and neither for movies, so use that
+# explicit shape. Do not refresh first: refresh replaces the cached playback list
+# before the DELETE request can be selected and applied.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/trakt/TraktHistoryService.kt",
+    """        TraktSyncRepository.refresh(TrackingRefreshIntent.INVALIDATED)
+        val target = parseTraktContentIds(contentId).toSyncIds() ?: return
+        val canonical = traktCanonicalContentId(contentId)
+        val contentType = if (season != null) {
+            "series"
+        } else {
+            TraktSyncRepository.projection.value.progress
+                .firstOrNull { traktCanonicalContentId(it.parentMetaId) == canonical }
+                ?.contentType
+        }
+        val isMovie = contentType?.equals("movie", ignoreCase = true)""",
+    """        TraktSyncRepository.awaitLoaded()
+        val target = parseTraktContentIds(contentId).toSyncIds() ?: return
+        val isMovie = when {
+            season == null && episode == null -> true
+            season != null && episode != null -> false
+            else -> null
+        }""",
+    "preserve cached playback and disambiguate movie removal from episode coordinates",
+)
+
+# A metadata insertion can shift a LazyColumn's item indices in the same
+# remeasurement in which stable-key anchoring is applied. requestScrollToItem
+# explicitly overrides that key-based correction for the next measure. Keep the
+# focused section at the same header-relative offset until the user scrolls.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """        listState.scrollToItem(itemIndex, scrollOffset = -headerInset)
+        didFocus = true
+        var positionedOffset = focusedOffset()
+        // Section insertions and remeasurement can move the target before the user starts browsing.
+        snapshotFlow { focusedOffset() }.collect { offset ->
+            if (keepInView && offset != positionedOffset) {
+                listState.scrollToItem(itemIndex, scrollOffset = -headerInset)
+                positionedOffset = focusedOffset()
+            }
+        }""",
+    """        val targetOffset = headerInset
+        listState.requestScrollToItem(itemIndex, scrollOffset = -targetOffset)
+        didFocus = true
+        // A section can be inserted or resized above the focused episode after
+        // metadata arrives. Reassert the target position on the next measure,
+        // rather than trusting LazyColumn's previous-index anchoring.
+        snapshotFlow { focusedOffset() }.collect { offset ->
+            if (keepInView && offset != null && offset != targetOffset) {
+                listState.requestScrollToItem(itemIndex, scrollOffset = -targetOffset)
+            }
+        }""",
+    "re-anchor focused episode after metadata-driven lazy-list remeasurement",
+)
+
+# The outgoing NavEntry must retain its finite exit transition until NavDisplay
+# actually removes that entry. Completing the custom motion clock at the same
+# instant clears transition metadata and can cancel the very exit that disposes
+# the source shelf. Let the outgoing entry's disposal complete the request.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    "import androidx.compose.runtime.Composable\\n",
+    "import androidx.compose.runtime.Composable\\n"
+    "import androidx.compose.runtime.DisposableEffect\\n",
+    "poster transition disposal lifecycle import",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    """    val outgoing = request != null && route == request.from
+    PosterNavigationMotion(request, incoming, outgoing, state)
+""",
+    """    val outgoing = request != null && route == request.from
+    if (outgoing && request != null) {
+        DisposableEffect(request) {
+            onDispose { state.complete(request) }
+        }
+    }
+    PosterNavigationMotion(request, incoming, outgoing, state)
+""",
+    "complete poster navigation only after source entry disposal",
+)
+
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt",
+    """        if (incoming && request != null) {
+            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
+            request.revealContent()
+            snapshotFlow { request.elapsedMillis }.first {
+                it >= PosterOpenMotion.DurationMillis.toFloat()
+            }
+            state.complete(request)
+        }""",
+    """        if (incoming && request != null) {
+            snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
+            request.revealContent()
+        }""",
+    "keep poster lifecycle state until NavDisplay disposes source",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationMotion.kt",
+    """        if (settled) {
+            if (incoming && transition.targetState == EnterExitState.Visible && request != null) {
+                state.complete(request)
+            }
+            if (!incoming && !outgoing) retainedIncoming = null
+        }""",
+    """        if (settled && !incoming && !outgoing) {
+            retainedIncoming = null
+        }""",
+    "avoid clearing poster transition metadata before source disposal",
+)
+
+print("Applied root-cause fixes for Trakt playback removal, focus-preserving list remeasurement, and poster source-entry lifecycle.");
