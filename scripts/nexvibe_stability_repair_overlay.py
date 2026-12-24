@@ -655,3 +655,49 @@ elif settings_source.count(mirror_marker) != 2:
     raise SystemExit("Stability repair: Maven Central mirror configuration is only partially applied")
 
 print("Applied Maven Central mirror fallback for Gradle plugin and library resolution.")
+
+
+# Preserve a focused episode when a metadata section above it gains content.
+# Internal LazyList corrections are not user scrolls; only the nested-scroll
+# observer above marks keepInView false for actual user input.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """                if (listState.isScrollInProgress) {
+                    keepInView = false
+                } else {
+                    listState.scrollToItem(itemIndex, scrollOffset = -headerInset)
+                    positionedOffset = focusedOffset()
+                }""",
+    """                listState.scrollToItem(itemIndex, scrollOffset = -headerInset)
+                positionedOffset = focusedOffset()""",
+    "retain focused episode through metadata-driven list remeasurement",
+)
+
+# NavDisplay needs a finite outgoing transition to know when it can dispose the
+# previous shelf. KeepUntilTransitionsFinished alone can leave the source entry
+# composed when the incoming entry has no animated enter transition. The source
+# is already visually faded by PosterOpenMotion; this matching fade is the
+# lifecycle clock that retains it for exactly the same measured duration.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    "import androidx.compose.animation.togetherWith\\n",
+    "import androidx.compose.animation.togetherWith\\n"
+    "import androidx.compose.animation.fadeOut\\n"
+    "import androidx.compose.animation.core.LinearEasing\\n"
+    "import androidx.compose.animation.core.tween\\n",
+    "poster outgoing lifecycle transition imports",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    """        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+        }""",
+    """        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith fadeOut(
+                animationSpec = tween(PosterOpenMotion.DurationMillis, easing = LinearEasing),
+            )
+        }""",
+    "dispose source shelf after measured poster transition",
+)
+
+print("Applied focused-episode anchoring and finite poster source lifecycle repairs.")
