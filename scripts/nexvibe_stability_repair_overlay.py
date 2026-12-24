@@ -1074,3 +1074,27 @@ if (
 ):
     raise SystemExit("Poster transition guard: finite exit must be owned by destination scene metadata.")
 print("Verified the forward-navigation destination scene owns the finite outgoing shelf exit.")
+
+
+# Preserve the source-entry transition sentinel for the captured poster artwork.
+# NavDisplay selects the destination scene spec on a forward push, so this source
+# marker does not replace the finite destination-owned fade; it preserves the
+# source-side retention behavior for the other navigation paths.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/navigation/PosterNavigationTransition.kt",
+    """        state.active?.from -> entry.metadata""",
+    """        state.active?.from -> entry.metadata + NavDisplay.transitionSpec {
+            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+        }""",
+    "retain source poster artwork while destination-owned exit transition runs",
+)
+poster_transition_source = poster_transition_path.read_text(encoding="utf-8")
+if (
+    "state.active?.to -> entry.metadata + NavDisplay.transitionSpec {\n"
+    "            EnterTransition.None togetherWith fadeOut(" not in poster_transition_source
+    or "state.active?.from -> entry.metadata + NavDisplay.transitionSpec {\n"
+    "            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished" not in poster_transition_source
+    or "PosterNavigationArtwork(request)" not in poster_transition_source
+):
+    raise SystemExit("Poster transition guard: destination fade, source retention and poster artwork must all be present.")
+print("Verified destination-owned fade, source retention sentinel, and poster artwork layer.")
