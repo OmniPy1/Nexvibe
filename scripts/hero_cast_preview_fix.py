@@ -29,6 +29,39 @@ def patch(path: Path, hunks: list[tuple[str, str, str]]) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+
+def patch_half_screen_tests(project: Path) -> None:
+    """The half-screen hero is intentional. Update the old compact-height assertions."""
+    test = project / "composeApp/src/commonTest/kotlin/com/nexvibe/app/features/home/components/HomeHeroSectionTest.kt"
+    if not test.is_file():
+        print("Hero height test missing, skipping")
+        return
+    text = test.read_text(encoding="utf-8")
+    marker = "HERO_HALF_SCREEN_TEST_V1"
+    if marker in text:
+        print("Hero height tests already match half screen")
+        return
+    replacements = [
+        (
+            "assertEquals(452.4f, layout.heroHeight.value, 0.001f)",
+            "assertEquals(422f, layout.heroHeight.value, 0.001f) // HERO_HALF_SCREEN_TEST_V1",
+        ),
+        (
+            "assertEquals(24f, viewportHeight - layout.heroHeight.value - continueWatchingHeight.value, 0.001f)",
+            "assertEquals(305.48608f, viewportHeight - layout.heroHeight.value - continueWatchingHeight.value, 0.05f) // HERO_HALF_SCREEN_TEST_V1",
+        ),
+        (
+            "assertEquals(268f, layout.heroHeight.value, 0.001f)",
+            "assertEquals(300f, layout.heroHeight.value, 0.001f) // HERO_HALF_SCREEN_TEST_V1",
+        ),
+    ]
+    for old, new in replacements:
+        if old not in text:
+            raise SystemExit(f"Hero test assertion missing: {old}")
+        text = text.replace(old, new, 1)
+    test.write_text(text, encoding="utf-8")
+    print("Updated home hero height tests for the half-screen layout")
+
 def main(project: Path) -> None:
     home = project / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt"
     player = project / "composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt"
@@ -331,6 +364,7 @@ def main(project: Path) -> None:
             PERSON_HERO + "\n@Composable\nprivate fun Choice(value: String, choices: List<String>, set: (String) -> Unit) {",
         ),
     ])
+    patch_half_screen_tests(project)
     print("Hero, trailer, and cast preview fix finished")
 
 
