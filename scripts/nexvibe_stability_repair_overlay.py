@@ -915,3 +915,52 @@ patch(
                 item.show?.ids?.matchesTarget(target, typeKnown = true) == true &&""",
     "use resolved Trakt parent type without nullable selector ambiguity",
 )
+
+
+# Keep the focused episode at its actual on-screen list offset across section
+# insertions. The header inset is only the initial placement target; after the
+# first layout, retain the measured item offset across item-index changes.
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """    var didFocus by rememberSaveable(episodeFocus) { mutableStateOf(false) }
+    var keepInView by remember(listState, episodeFocus) { mutableStateOf(!didFocus) }""",
+    """    var didFocus by rememberSaveable(episodeFocus) { mutableStateOf(false) }
+    var focusedItemOffset by rememberSaveable(episodeFocus) { mutableStateOf<Int?>(null) }
+    var keepInView by remember(listState, episodeFocus) { mutableStateOf(!didFocus) }""",
+    "persist measured focused episode offset",
+)
+patch(
+    "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt",
+    """        val targetOffset = headerInset
+        listState.requestScrollToItem(itemIndex, scrollOffset = -targetOffset)
+        didFocus = true
+        // A section can be inserted or resized above the focused episode after
+        // metadata arrives. Reassert the target position on the next measure,
+        // rather than trusting LazyColumn's previous-index anchoring.
+        snapshotFlow { focusedOffset() }.collect { offset ->
+            if (keepInView && offset != null && offset != targetOffset) {
+                listState.requestScrollToItem(itemIndex, scrollOffset = -targetOffset)
+            }
+        }""",
+    """        if (!didFocus) {
+            listState.scrollToItem(itemIndex, scrollOffset = -headerInset)
+            didFocus = true
+            focusedItemOffset = focusedOffset()
+        } else {
+            focusedItemOffset?.let { retainedOffset ->
+                listState.requestScrollToItem(itemIndex, scrollOffset = -retainedOffset)
+            }
+        }
+        // A section can be inserted or resized above the focused episode after
+        // metadata arrives. Keep the original measured viewport offset, even
+        // when the episode's LazyColumn index changes during remeasurement.
+        snapshotFlow { focusedOffset() }.collect { offset ->
+            val retainedOffset = focusedItemOffset
+            if (keepInView && offset != null && retainedOffset != null && offset != retainedOffset) {
+                listState.requestScrollToItem(itemIndex, scrollOffset = -retainedOffset)
+            }
+        }""",
+    "preserve measured focused episode position across metadata insertion",
+)
+
+print("Applied measured-offset episode focus anchoring across lazy-list index changes.")
