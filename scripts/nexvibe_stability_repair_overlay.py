@@ -1116,9 +1116,12 @@ if remember_import in poster_artwork_source:
         raise SystemExit("Poster lifecycle guard: unexpected remember import count in artwork.")
     poster_artwork_source = poster_artwork_source.replace(remember_import, "", 1)
 if (
-    "remember(request)" in poster_artwork_source
-    or "import androidx.compose.runtime.remember" in poster_artwork_source
-    or "val source = request.anchor.source ?: return" not in poster_artwork_source
+    remembered_source in poster_artwork_source
+    or any(
+        line.strip() == "import androidx.compose.runtime.remember"
+        for line in poster_artwork_source.splitlines()
+    )
+    or borrowed_source not in poster_artwork_source
 ):
     raise SystemExit("Poster lifecycle guard: artwork must borrow, not separately remember, the source layer.")
 poster_artwork_path.write_text(poster_artwork_source, encoding="utf-8")
