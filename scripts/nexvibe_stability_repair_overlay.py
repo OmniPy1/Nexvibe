@@ -802,12 +802,14 @@ patch(
     """        if (incoming && request != null) {
             snapshotFlow { request.elapsedMillis }.first { it >= PosterOpenMotion.ContentDelayMillis }
             request.revealContent()
-            // Wait for the complete NavDisplay transition, not only the artwork
-            // clock, before removing transition metadata and releasing the source.
-            snapshotFlow { request.elapsedMillis }.first {
-                it >= PosterOpenMotion.DurationMillis.toFloat()
-            }
-            snapshotFlow { transition.isRunning }.first { !it }
+            // Do not wait for outgoing-entry disposal: the active request keeps
+            // that entry's transition metadata alive. Complete only after the
+            // artwork clock has reached its endpoint AND NavDisplay has settled.
+            snapshotFlow {
+                request.elapsedMillis >= PosterOpenMotion.DurationMillis.toFloat() &&
+                    transition.currentState == transition.targetState &&
+                    !transition.isRunning
+            }.first { it }
             state.complete(request)
         }""",
     "complete poster navigation after the full measured transition settles",
