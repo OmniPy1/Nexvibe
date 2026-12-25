@@ -207,6 +207,27 @@ internal fun Modifier.liquidGlassSurface(
             prefs.write_text(ptext, encoding="utf-8")
             print("Set LiquidGlass default enabled=false")
 
+    
+    # Better labels in theme picker
+    picker = project / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/AppearanceThemePicker.kt"
+    if picker.is_file():
+        ptext = picker.read_text(encoding="utf-8")
+        if "theme.name.replace" not in ptext:
+            # Replace the stringResource call with a local label
+            old = "stringResource(theme.labelRes)"
+            new = """when (theme) {
+                                AppTheme.ONE_UI -> "One UI"
+                                AppTheme.HYPER_OS -> "HyperOS"
+                                AppTheme.PIXEL -> "Pixel"
+                                AppTheme.COLOR_OS -> "ColorOS"
+                                AppTheme.NOTHING_OS -> "Nothing"
+                                else -> stringResource(theme.labelRes)
+                            }"""
+            if old in ptext:
+                ptext = ptext.replace(old, new, 1)
+                picker.write_text(ptext, encoding="utf-8")
+                print("Updated theme picker labels")
+
     print("Android OS themes overlay complete — iOS Liquid Glass removed, One UI / HyperOS / Pixel / ColorOS / Nothing added")
 
 if __name__ == "__main__":
