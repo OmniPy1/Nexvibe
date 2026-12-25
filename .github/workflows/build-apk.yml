@@ -1,1 +1,873 @@
-PLACEHOLDER
+# Install at .github/workflows/build-apk.yml, outside the source ZIP.
+# Push a source ZIP to main/master for a release. Manual runs default to build only.
+# Signing secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+# Liquid Glass palette composables are evaluated in NuvioTheme, outside remember.
+name: Nexvibe Android - build and release from ZIP
+
+on:
+  push:
+    branches: [main, master, nexvibe-android, nuvio-foundation-migration, nexvibe-feature-completion, nexvibe-phase2-clean, nexvibe-liquid-glass-clean]
+    tags: ['v*']
+    paths:
+      - '*.[zZ][iI][pP]'
+      - '!*[bB]uilder*.[zZ][iI][pP]'
+      - '!*[wW]orkflow*.[zZ][iI][pP]'
+      - 'app/**'
+      - 'androidApp/**'
+      - 'composeApp/**'
+      - 'native/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '.github/workflows/build-apk.yml'
+      - 'gradlew'
+      - '*.gradle*'
+      - 'scripts/**'
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: 'Root ZIP filename (leave blank for the newest Nexvibe ZIP)'
+        type: string
+        required: false
+      publish:
+        description: 'Publish both APKs to GitHub Releases after building'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Optional new version tag, for example v4.0.0-beta.2'
+        type: string
+        required: false
+
+concurrency:
+  group: nexvibe-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Unpack, check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Collapse rapid pushes onto the latest commit
+        id: headgate
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Overlay fixes often land seconds apart. Wait briefly and build only
+          # the commit that is still the branch tip, so superseded pushes do
+          # not each spend a runner on Gradle.
+          sleep 50
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}" --jq .sha)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo "This push (${GITHUB_SHA}) was superseded by ${tip}. Skipping the Android build."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.headgate.outputs.proceed != 'false'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the newest project ZIP and select the Android app
+        id: source
+        if: steps.headgate.outputs.proceed != 'false'
+        env:
+          ZIP_INPUT: ${{ inputs.zip_file }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/diagnostics"
+          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/diagnostics/source.log"
+          import os, re, stat, subprocess, tempfile, zipfile
+          from pathlib import Path, PurePosixPath
+
+          def fail(text):
+              raise SystemExit("::error::" + text)
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          def candidate(name):
+              return ("/" not in name and name.lower().endswith(".zip")
+                      and not re.search("builder|workflow", name, re.I)
+                      and not any(ord(c)<32 for c in name))
+
+          def select():
+              tracked = git("ls-files","-z").decode().split("\0")
+              archives = [n for n in tracked if candidate(n)]
+              names = [n for n in archives if n.lower().startswith("nexvibe")] or archives
+              override = os.environ.get("ZIP_INPUT","").strip()
+              if override:
+                  if override not in archives:
+                      fail("Select a tracked source ZIP at the repository root.")
+                  return override
+              # Nexvibe 4.0.6 is the release source of truth; do not select the older beta ZIP.
+              pinned = [n for n in names if n.lower() == "nexvibe-android-4.0.6-source.zip"]
+              if pinned:
+                  names = pinned
+              before = os.environ.get("BEFORE_SHA","")
+              if (os.environ["GITHUB_REF_TYPE"] == "branch" and re.fullmatch("[a-f0-9]{40}",before)
+                      and before != "0"*40 and subprocess.call(["git","cat-file","-e",before]) == 0):
+                  changed = git("diff","--name-only","--diff-filter=ACMRT","-z",before,"HEAD").decode().split("\0")
+                  if not any(candidate(n) or n.startswith(("app/","androidApp/","composeApp/","native/","gradle/","scripts/"))
+                             or n in ("gradle.properties","gradlew",".github/workflows/build-apk.yml") or re.fullmatch(r"[^/]+\.gradle(?:\.kts)?",n)
+                             for n in changed):
+                      print("No new source in this push. Skipping an older build.")
+                      return False
+                  added = [n for n in names if n in changed]
+                  overlay_changed = any(
+                      n.startswith(("app/", "androidApp/", "composeApp/", "native/", "gradle/", "scripts/"))
+                      or n in ("gradle.properties", "gradlew", ".github/workflows/build-apk.yml")
+                      or (n.endswith((".gradle", ".gradle.kts")) and "/" not in n)
+                      for n in changed
+                  )
+                  if added:
+                      names = added
+                  elif names and not overlay_changed:
+                      print("No selected ZIP or source overlay changed. Use Run workflow to rebuild an older archive.")
+                      return False
+              if not names:
+                  return None
+              def rank(n):
+                  timestamp = git("--literal-pathspecs","log","-1","--format=%ct","--",n).strip()
+                  natural = re.sub(r"\d+",lambda m:m[0].zfill(20),n.lower())
+                  return (int(timestamp or 0), n.lower()=="nexvibe-android.zip",natural)
+              return max(names,key=rank)
+
+          archive = select()
+          if archive is False:
+              raise SystemExit(0)
+          repo_root = Path.cwd()
+          base = repo_root
+          if archive:
+              print("Selected source ZIP:",archive)
+              if Path(archive).is_symlink() or not zipfile.is_zipfile(archive):
+                  fail("Invalid ZIP or Git LFS pointer. Upload the actual compressed project.")
+              base = Path(tempfile.mkdtemp(prefix="nexvibe-",dir=os.environ["RUNNER_TEMP"]))
+              with zipfile.ZipFile(archive) as z:
+                  items=z.infolist()
+                  if len(items)>60000 or sum(i.file_size for i in items)>2*1024**3:
+                      fail("Unexpected archive size. Remove generated build folders.")
+                  seen=set()
+                  for i in items:
+                      p=PurePosixPath(i.filename)
+                      if (p.is_absolute() or ".." in p.parts or "\\" in i.filename or ".git" in p.parts
+                              or any(ord(c)<32 for c in i.filename) or stat.S_ISLNK(i.external_attr>>16)
+                              or i.flag_bits & 1 or str(p) in seen):
+                          fail("Unsafe, encrypted or duplicate ZIP entry.")
+                      seen.add(str(p))
+                  z.extractall(base)
+          roots=[]
+          for f in base.rglob("settings.gradle.kts"):
+              rel=f.relative_to(base)
+              if len(rel.parts)>5 or set(rel.parts)&{"legacy-nexvibe",".git","__MACOSX","build",".gradle"}:
+                  continue
+              for module in ("app","androidApp"):
+                  if (f.parent/module/"build.gradle.kts").is_file():
+                      roots.append((len(rel.parts),f.parent,module))
+          if not roots:
+              fail("No Android project found. Upload Nexvibe-Android.zip, not a notebook or workflow.")
+          roots.sort()
+          if len(roots)>1 and roots[0][0]==roots[1][0]:
+              fail("Ambiguous project root. Use a ZIP containing one primary Android project.")
+          _,project,module=roots[0]
+          if any(ord(c)<32 for c in str(project)):
+              fail("Invalid project directory.")
+          for name in ("gradlew","gradle/wrapper/gradle-wrapper.jar","gradle/wrapper/gradle-wrapper.properties"):
+              if not (project/name).is_file():
+                  fail("Missing "+name+" in selected project. Use the complete source ZIP.")
+          # Apply reviewed source overlays from the repository root after ZIP extraction.
+          # This supports targeted fixes without committing a rebuilt multi-megabyte ZIP.
+          import shutil
+          overlay_count = 0
+          for overlay_name in ("app", "androidApp", "composeApp", "native", "gradle"):
+              overlay = repo_root / overlay_name
+              if overlay.is_dir():
+                  shutil.copytree(
+                      overlay,
+                      project / overlay_name,
+                      dirs_exist_ok=True,
+                      ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin", "*.iml"),
+                  )
+                  overlay_count += 1
+          for filename in ("gradle.properties", "gradlew"):
+              overlay_file = repo_root / filename
+              if overlay_file.is_file():
+                  shutil.copy2(overlay_file, project / filename)
+
+          # A source ZIP is the baseline, not the authority for files deleted
+          # from the reviewed repository overlay. Apply explicit tombstones so
+          # removed Kotlin sources cannot be resurrected by ZIP extraction.
+          deletion_manifest = repo_root / "scripts" / "source_zip_deletions.txt"
+          removed_source_files = 0
+          if deletion_manifest.is_file():
+              for raw_path in deletion_manifest.read_text(encoding="utf-8").splitlines():
+                  relative_path = raw_path.strip()
+                  if not relative_path or relative_path.startswith("#"):
+                      continue
+                  relative = PurePosixPath(relative_path)
+                  if (relative.is_absolute() or ".." in relative.parts
+                          or "\\\\" in relative_path or not relative.parts):
+                      fail("Unsafe path in source ZIP deletion manifest.")
+                  target = project.joinpath(*relative.parts)
+                  if target.is_file() or target.is_symlink():
+                      target.unlink()
+                      removed_source_files += 1
+                  elif target.exists():
+                      fail("Source ZIP deletion manifest points to a non-file.")
+          print("Removed obsolete source ZIP files:", removed_source_files)
+          # The source archive intentionally omits large Android binary AARs.
+          # Restore the exact arm64 dependency packages maintained alongside it.
+          import io, hashlib
+          dependency_archives = sorted((repo_root / "nexvibe-deps").rglob("*.zip"))
+          if not dependency_archives:
+              fail("Missing nexvibe-deps ZIP archives. Restore the committed Android dependency packages.")
+          libraries_dir = project / "composeApp" / "libs"
+          libraries_dir.mkdir(parents=True, exist_ok=True)
+          restored_aars = {}
+
+          def collect_dependency_aars(payload, origin, depth=0):
+              try:
+                  with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                      for entry in bundle.infolist():
+                          if entry.is_dir():
+                              continue
+                          relative = PurePosixPath(entry.filename)
+                          if (relative.is_absolute() or ".." in relative.parts or
+                                  "\\" in entry.filename or entry.file_size > 512 * 1024 * 1024):
+                              fail("Unsafe or oversized entry in Android dependency archive: " + origin)
+                          if relative.suffix.lower() == ".aar":
+                              data = bundle.read(entry)
+                              name = relative.name
+                              target = libraries_dir / name
+                              digest = hashlib.sha256(data).hexdigest()
+                              if not zipfile.is_zipfile(io.BytesIO(data)):
+                                  fail("Android dependency is not a valid AAR: " + origin + "!" + entry.filename)
+                              if target.exists():
+                                  existing = hashlib.sha256(target.read_bytes()).hexdigest()
+                                  if existing != digest:
+                                      fail("Conflicting copies of Android AAR " + name)
+                              else:
+                                  target.write_bytes(data)
+                              restored_aars[name] = origin + "!" + entry.filename
+                          elif relative.suffix.lower() == ".zip" and depth < 2:
+                              collect_dependency_aars(bundle.read(entry), origin + "!" + entry.filename, depth + 1)
+              except zipfile.BadZipFile:
+                  fail("Invalid nested ZIP in Android dependency package: " + origin)
+
+          for dependency_archive in dependency_archives:
+              print("Inspecting Android dependency package:", dependency_archive.relative_to(repo_root))
+              collect_dependency_aars(dependency_archive.read_bytes(), str(dependency_archive.relative_to(repo_root)))
+
+          required_aars = {
+              "nuvio-libass-release.aar",
+              "quickjs-kt-android-1.0.5-nuvio.aar",
+          }
+          missing_aars = sorted(required_aars - restored_aars.keys())
+          print("Restored Android AAR files:", sorted(restored_aars))
+          if missing_aars:
+              fail("Android dependency ZIPs do not contain required AARs: " + ", ".join(missing_aars))
+          for name in sorted(required_aars):
+              print("Verified Android AAR:", name, "from", restored_aars[name])
+          print("Applied source overlay directories:", overlay_count)
+          def run_overlay(script):
+              print("::group::Overlay " + script.name)
+              try:
+                  subprocess.check_call(["python3", str(script), str(project)])
+              except subprocess.CalledProcessError as exc:
+                  fail("Overlay failed: " + script.name + " (exit " + str(exc.returncode) + ")")
+              finally:
+                  print("::endgroup::")
+
+          feature_overlay_script = repo_root / "scripts" / "feature_upgrade_overlay.py"
+          if feature_overlay_script.is_file():
+              run_overlay(feature_overlay_script)
+          safe_mode_overlay_script = repo_root / "scripts" / "safe_mode_overlay.py"
+          if safe_mode_overlay_script.is_file():
+              run_overlay(safe_mode_overlay_script)
+          phase2_overlay_script = repo_root / "scripts" / "phase2_overlay.py"
+          if phase2_overlay_script.is_file():
+              run_overlay(phase2_overlay_script)
+          liquid_glass_overlay_archive = repo_root / "scripts" / "liquid_glass_overlay.py.gz"
+          if liquid_glass_overlay_archive.is_file():
+              liquid_glass_overlay_script = Path(tempfile.gettempdir()) / "liquid_glass_overlay.py"
+              with liquid_glass_overlay_script.open("wb") as output:
+                  subprocess.check_call(["gzip", "-dc", str(liquid_glass_overlay_archive)], stdout=output)
+              run_overlay(liquid_glass_overlay_script)
+          liquid_glass_fixes = repo_root / "scripts" / "liquid_glass_compile_fixes.py"
+          if liquid_glass_fixes.is_file():
+              run_overlay(liquid_glass_fixes)
+          liquid_glass_coverage = repo_root / "scripts" / "liquid_glass_surface_coverage.py"
+          if liquid_glass_coverage.is_file():
+              run_overlay(liquid_glass_coverage)
+          theme_studio_archive = repo_root / "scripts" / "theme_studio_runtime_fixes.py.gz"
+          if theme_studio_archive.is_file():
+              theme_studio_script = Path(tempfile.gettempdir()) / "theme_studio_runtime_fixes.py"
+              with theme_studio_script.open("wb") as output:
+                  subprocess.check_call(["gzip", "-dc", str(theme_studio_archive)], stdout=output)
+              run_overlay(theme_studio_script)
+          hero_preview_fixes = repo_root / "scripts" / "home_hero_preview_fixes.py"
+          if hero_preview_fixes.is_file():
+              run_overlay(hero_preview_fixes)
+          poster_trailer_quality_overlay = repo_root / "scripts" / "poster_trailer_quality_overlay.py"
+          if poster_trailer_quality_overlay.is_file():
+              run_overlay(poster_trailer_quality_overlay)
+          trailer_hardening = repo_root / "scripts" / "trailer_extraction_hardening.py"
+          if trailer_hardening.is_file():
+              run_overlay(trailer_hardening)
+          poster_related_overlay = repo_root / "scripts" / "poster_related_items_overlay.py"
+          if poster_related_overlay.is_file():
+              run_overlay(poster_related_overlay)
+          final_poster_cast_overlay = repo_root / "scripts" / "final_poster_cast_recommendations.py"
+          if final_poster_cast_overlay.is_file():
+              run_overlay(final_poster_cast_overlay)
+          stability_repair_overlay = repo_root / "scripts" / "nexvibe_stability_repair_overlay.py"
+          if stability_repair_overlay.is_file():
+              run_overlay(stability_repair_overlay)
+          phase3_feature_overlay = repo_root / "scripts" / "phase3_feature_completion_overlay.py"
+          if phase3_feature_overlay.is_file():
+              run_overlay(phase3_feature_overlay)
+          nuvio_hero_blend_overlay = repo_root / "scripts" / "nuvio_hero_blend_overlay.py"
+          if nuvio_hero_blend_overlay.is_file():
+              run_overlay(nuvio_hero_blend_overlay)
+          ios27_glass = repo_root / "scripts" / "ios27_liquid_glass_studio_overlay.py"
+          if ios27_glass.is_file():
+              run_overlay(ios27_glass)
+          trailer_hero_fix = repo_root / "scripts" / "detail_trailer_and_hero_fix.py"
+          if trailer_hero_fix.is_file():
+              run_overlay(trailer_hero_fix)
+          trailer_related_hd = repo_root / "scripts" / "trailer_related_hd_fix.py"
+          if trailer_related_hd.is_file():
+              run_overlay(trailer_related_hd)
+          hero_fill = repo_root / "scripts" / "hero_trailer_fill_overlay.py"
+          if hero_fill.is_file():
+              run_overlay(hero_fill)
+          liquid_glass_material = repo_root / "scripts" / "liquid_glass_material_overlay.py"
+          if liquid_glass_material.is_file():
+              run_overlay(liquid_glass_material)
+          nav_bar_glass = repo_root / "scripts" / "nav_bar_glass_fix.py"
+          if nav_bar_glass.is_file():
+              run_overlay(nav_bar_glass)
+          hero_cast_preview = repo_root / "scripts" / "hero_cast_preview_fix.py"
+          if hero_cast_preview.is_file():
+              run_overlay(hero_cast_preview)
+          hero_nav_lower = repo_root / "scripts" / "hero_nav_lower_fix.py"
+          if hero_nav_lower.is_file():
+              run_overlay(hero_nav_lower)
+          artwork_hd = repo_root / "scripts" / "artwork_hd_fix.py"
+          if artwork_hd.is_file():
+              run_overlay(artwork_hd)
+          hero_sharp = repo_root / "scripts" / "hero_sharp_fix.py"
+          if hero_sharp.is_file():
+              run_overlay(hero_sharp)
+          hero_match_detail_art = repo_root / "scripts" / "hero_match_detail_art.py"
+          if hero_match_detail_art.is_file():
+              run_overlay(hero_match_detail_art)
+          android_os_themes = repo_root / "scripts" / "android_os_themes_overlay.py"
+          if android_os_themes.is_file():
+              run_overlay(android_os_themes)
+          (project/"gradlew").chmod(0o755)
+          layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
+          print("Project:",project,"Layout:",layout)
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              print("PROJECT_DIR="+str(project),file=f)
+              print("LAYOUT="+layout,file=f)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("selected=true",file=f)
+          PY
+
+
+      - name: Guard assembled Kotlin before Gradle
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/assembled_source_guard.py" "$PROJECT_DIR" "$GITHUB_WORKSPACE/scripts/nexvibe_stability_repair_overlay.py"
+
+      - name: Capture applied Liquid Glass sources for review
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/liquid-glass-review"
+          mkdir -p "$out"
+          for file in \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Theme.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/Tokens.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsRepository.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/AppearanceSettingsPage.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/core/ui/LiquidGlassPreferences.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomeHeroSection.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/home/components/HomePosterCard.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/catalog/CatalogScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastAddons.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/CastMerge.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsParser.kt \
+            composeApp/src/androidMain/kotlin/com/nexvibe/app/features/details/components/HeroTrailerPlayerSurface.android.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailPosterRailSection.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsRepository.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/MetaDetailsScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/components/DetailHero.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/details/PersonDetailScreen.kt \
+            composeApp/src/commonMain/kotlin/com/nexvibe/app/features/tmdb/TmdbMetadataService.kt \
+            composeApp/src/androidMain/kotlin/com/nexvibe/app/features/settings/ThemeSettingsStorage.android.kt \
+            composeApp/src/androidMain/kotlin/com/nexvibe/app/core/ui/glass/GlassBarSurface.kt; do
+            if [[ -f "$PROJECT_DIR/$file" ]]; then
+              mkdir -p "$out/$(dirname "$file")"
+              cp "$PROJECT_DIR/$file" "$out/$file"
+            fi
+          done
+          gzip -dc scripts/liquid_glass_overlay.py.gz > "$out/liquid_glass_overlay.py"
+          for file in scripts/verify_android_source.py scripts/verify_project.py; do
+            if [[ -f "$PROJECT_DIR/$file" ]]; then
+              mkdir -p "$out/$(dirname "$file")"
+              cp "$PROJECT_DIR/$file" "$out/$file"
+            fi
+          done
+          python3 - "$PROJECT_DIR" "$out" <<'PY'
+          import shutil
+          import sys
+          from pathlib import Path
+          project, output = map(Path, sys.argv[1:])
+          terms = ("HeroTrailerPlayerSurface", "TextureView", "PlayerView")
+          matches = []
+          for source in project.rglob("*.kt"):
+              if any(part in {"build", ".gradle", ".kotlin"} for part in source.parts):
+                  continue
+              try:
+                  content = source.read_text(errors="replace")
+              except OSError:
+                  continue
+              if any(term in content for term in terms):
+                  relative = source.relative_to(project)
+                  target = output / "player-source" / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(source, target)
+                  matches.append(str(relative))
+          print("Captured player surface sources:", *matches, sep="\\n  ")
+          PY
+          python3 - "$PROJECT_DIR" "$RUNNER_TEMP/nexvibe-source-review.zip" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          project, destination = Path(sys.argv[1]), Path(sys.argv[2])
+          roots = [
+              project / "composeApp/src/commonMain/kotlin",
+              project / "composeApp/src/fullCommonMain/kotlin",
+              project / "composeApp/src/androidMain/kotlin",
+              project / "composeApp/src/androidFull/kotlin",
+              project / "composeApp/src/commonMain/resources",
+              project / "composeApp/src/androidMain/res",
+              project / "composeApp/src/androidMain/AndroidManifest.xml",
+              project / "composeApp/build.gradle.kts",
+              project / "build.gradle.kts",
+              project / "settings.gradle.kts",
+              project / "gradle/libs.versions.toml",
+              project / "gradle.properties",
+          ]
+          count = 0
+          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for root in roots:
+                  if root.is_file():
+                      archive.write(root, root.relative_to(project))
+                      count += 1
+                  elif root.is_dir():
+                      for file in root.rglob("*"):
+                          if not file.is_file() or any(part in {"build", ".gradle", ".kotlin"} for part in file.parts):
+                              continue
+                          archive.write(file, file.relative_to(project))
+                          count += 1
+          if count < 100:
+              raise SystemExit(f"Source review archive unexpectedly small: {count} files")
+          print(f"Created full assembled source review: {count} files, {destination.stat().st_size} bytes")
+          PY
+      - name: Upload assembled Nexvibe source for feature audit
+        if: steps.source.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nexvibe-assembled-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nexvibe-source-review.zip
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload applied Liquid Glass source snapshot
+        if: steps.source.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: liquid-glass-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/liquid-glass-review
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/setup-java@v6
+        if: steps.source.outputs.selected == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check project and prepare the Android SDK
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          {
+            sdk="${ANDROID_HOME:?Android SDK not found on the runner}"
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            packages=()
+            if [[ ! -f "$sdk/build-tools/36.0.0/apksigner" ]]; then packages+=('build-tools;36.0.0'); fi
+            if [[ "$LAYOUT" == classic ]]; then
+              if [[ ! -f "$sdk/platforms/android-36/android.jar" ]]; then packages+=('platforms;android-36'); fi
+            else
+              if [[ ! -f "$sdk/platforms/android-37.1/android.jar" ]]; then packages+=('platforms;android-37.1'); fi
+              if [[ "$LAYOUT" == full && ! -f "$sdk/platforms/android-37/android.jar" && ! -f "$sdk/platforms/android-37.0/android.jar" ]]; then
+                listing=$(JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$manager" --list)
+                if grep -qF 'platforms;android-37.0' <<<"$listing"; then
+                  packages+=('platforms;android-37.0')
+                else
+                  packages+=('platforms;android-37')
+                fi
+              fi
+            fi
+            if (( ${#packages[@]} )); then
+              JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$manager" --sdk_root="$sdk" --install "${packages[@]}" </dev/null
+            fi
+            python3 "$GITHUB_WORKSPACE/scripts/nexvibe_source_preflight.py" "$PROJECT_DIR"
+            ./gradlew --version
+          } 2>&1 | tee "$RUNNER_TEMP/diagnostics/prepare.log"
+
+      - name: Build debug and release APKs using the project wrapper
+        if: steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          staging="$RUNNER_TEMP/nexvibe-stage"
+          mkdir -p "$staging"
+          # Only a disposable build key is available to unzipped Gradle scripts.
+          # The permanent release key stays in a separate job.
+          umask 077
+          export KEYSTORE_FILE="$RUNNER_TEMP/staging.p12" KEY_ALIAS=nexvibe
+          KEYSTORE_PASSWORD=$(openssl rand -hex 20)
+          export KEYSTORE_PASSWORD KEY_PASSWORD="$KEYSTORE_PASSWORD"
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$KEYSTORE_FILE" \
+            -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Nexvibe Temporary Build'
+          args=(--no-daemon --max-workers=2 --no-configuration-cache --console=plain --stacktrace
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8")
+          module=app
+          flavor=
+          if [[ "$LAYOUT" == full ]]; then
+            module=androidApp
+            flavor=Full
+            args+=(-Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore)
+            [[ ! -e local.properties ]] || { echo '::error::Remove local.properties from the ZIP.'; exit 1; }
+            printf 'NUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_STORE_PASSWORD=%s\nNUVIO_RELEASE_KEY_ALIAS=%s\nNUVIO_RELEASE_KEY_PASSWORD=%s\n' \
+              "$KEYSTORE_FILE" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >local.properties
+            trap 'rm -f "$KEYSTORE_FILE" local.properties' EXIT
+          elif [[ "$LAYOUT" == direct ]]; then
+            version=$(sed -n 's/^nexvibe.versionName=//p' gradle.properties | tr -d '\r')
+            if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.-]+$ ]]; then
+              args+=("-Pnexvibe.versionName=$version.$GITHUB_RUN_NUMBER")
+            fi
+          fi
+          # Retry repository outages and unresolved plugin markers once. Keep compiler errors fail-fast.
+          for attempt in 1 2; do
+            log="$RUNNER_TEMP/diagnostics/gradle-$attempt.log"
+            if ./gradlew :composeApp:allTests ":$module:assemble${flavor}Debug" ":$module:assemble${flavor}Release" "${args[@]}" 2>&1 | tee "$log"; then
+              break
+            fi
+            retryable='HTTP (429|50[0234])|status code (429|50[0234])|connection reset|timed out|temporary failure in name resolution|Plugin \[id: .* was not found|could not resolve plugin artifact'
+            if [[ "$attempt" == 2 ]] || ! grep -Eiq "$retryable" "$log"; then
+              grep -E '(^e: |^FAILURE:|^Execution failed|^> Could not|^Caused by:| FAILED$|tests completed, [0-9]+ failed)' "$log" | head -40 || true
+              exit 1
+            fi
+            echo "Retrying Gradle dependency/plugin resolution with refreshed metadata and detailed diagnostics."
+            args+=(--refresh-dependencies --info)
+            sleep 15
+          done
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          for kind in debug release; do
+            dir="$module/build/outputs/apk/${flavor:+full/}$kind"
+            shopt -s nullglob
+            all=("$dir"/*.apk)
+            if [[ ${#all[@]} -gt 1 ]]; then all=("$dir"/*arm64-v8a*.apk); fi
+            [[ ${#all[@]} -eq 1 ]] || { echo "::error::Expected one $kind APK in $dir"; exit 1; }
+            apk="${all[0]}"
+            [[ -s "$apk" && "$apk" != *unsigned* ]] || { echo "::error::Missing signed $kind APK"; exit 1; }
+            "$tools/apksigner" verify "$apk"
+            cp "$apk" "$staging/$kind.apk"
+          done
+
+          # Ship the exact patched source tree used for this build, including
+          # restored Android AAR dependencies, but never generated build output
+          # or signing/configuration secrets.
+          python3 - "$PROJECT_DIR" "$staging/source.zip" <<'PY'
+          import os, sys, zipfile
+          from pathlib import Path
+          root, destination = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+          excluded_dirs = {"build", ".gradle", ".kotlin", ".idea", ".git", "captures"}
+          excluded_names = {
+              "local.properties", ".env", ".env.local", "keystore.jks",
+              "release.jks", "debug.keystore",
+          }
+          excluded_suffixes = {".jks", ".keystore", ".p12", ".pem", ".key"}
+          count = 0
+          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for current, dirs, files in os.walk(root, followlinks=False):
+                  current_path = Path(current)
+                  dirs[:] = sorted(d for d in dirs if d not in excluded_dirs and not (current_path / d).is_symlink())
+                  for name in sorted(files):
+                      file = current_path / name
+                      if file.is_symlink() or name in excluded_names or file.suffix.lower() in excluded_suffixes:
+                          continue
+                      if name.endswith((".apk", ".aab")):
+                          continue
+                      archive.write(file, file.relative_to(root).as_posix())
+                      count += 1
+          if count < 100 or not zipfile.is_zipfile(destination):
+              raise SystemExit(f"Source ZIP validation failed: {count} files")
+          with zipfile.ZipFile(destination) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit("Corrupt source ZIP member: " + bad)
+              names = set(archive.namelist())
+              required = {"gradlew", "gradle/wrapper/gradle-wrapper.jar", "settings.gradle.kts"}
+              if not required.issubset(names):
+                  raise SystemExit("Source ZIP missing required project files: " + ", ".join(sorted(required - names)))
+          print(f"Packaged {count} source files ({destination.stat().st_size} bytes)")
+          PY
+
+      - name: Transfer APKs and source ZIP to the clean signing runner
+        if: steps.source.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: internal-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/nexvibe-stage/*.apk
+            ${{ runner.temp }}/nexvibe-stage/source.zip
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Capture failing test reports and test sources
+        if: failure() && steps.source.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          python3 - "$PROJECT_DIR" "$RUNNER_TEMP/nexvibe-test-audit.zip" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          project, destination = Path(sys.argv[1]), Path(sys.argv[2])
+          report_roots = [
+              project / "composeApp/build/test-results",
+              project / "composeApp/build/reports/tests",
+          ]
+          source_roots = [
+              project / "composeApp/src/commonTest",
+              project / "composeApp/src/androidHostTest",
+              project / "composeApp/src/androidFullHostTest",
+              project / "composeApp/src/androidUnitTest",
+              project / "composeApp/src/androidInstrumentedTest",
+              project / "composeApp/src/fullCommonMain",
+              project / "composeApp/src/androidFull",
+          ]
+          count = 0
+          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for root in report_roots:
+                  if root.is_dir():
+                      for file in root.rglob("*"):
+                          if file.is_file():
+                              archive.write(file, file.relative_to(project))
+                              count += 1
+              for root in source_roots:
+                  if root.is_dir():
+                      for file in root.rglob("*"):
+                          if file.is_file() and not any(part in {".gradle", ".kotlin"} for part in file.parts):
+                              archive.write(file, file.relative_to(project))
+                              count += 1
+          print(f"Captured {count} test report/source files ({destination.stat().st_size} bytes)")
+          PY
+
+      - name: Save failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Nexvibe-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/diagnostics/*.log
+            ${{ runner.temp }}/nexvibe-test-audit.zip
+          retention-days: 3
+          if-no-files-found: ignore
+    outputs:
+      stage: ${{ steps.source.outputs.selected }}
+      artifact: internal-build-${{ github.run_id }}-${{ github.run_attempt }}
+
+  finish:
+    name: Verify, sign and deliver
+    needs: build
+    if: needs.build.outputs.stage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: incoming
+
+      - name: Validate Android packages and read version
+        id: inspect
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' </dev/null
+          fi
+          for kind in debug release; do
+            apk="incoming/$kind.apk"
+            "$tools/apksigner" verify "$apk"
+            "$tools/aapt" dump badging "$apk" > "$kind.badging"
+          done
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          def inspect(kind, allowed):
+              text=Path(kind+".badging").read_text(errors="replace")
+              package=re.search(r"^package: (.*)$", text, re.M)
+              if not package:
+                  raise SystemExit("::error::Missing package metadata.")
+              attrs=dict(re.findall(r"(\w+)='([^']*)'",package[1]))
+              if attrs.get("name") not in allowed or ("application-debuggable" in text) != (kind=="debug"):
+                  raise SystemExit("::error::Wrong application ID or build type for "+kind)
+              return attrs
+          debug=inspect("debug",{"com.nexvibe.debug","com.nexvibe.app.debug"})
+          release=inspect("release",{"com.nexvibe.app"})
+          version=release["versionName"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?",version):
+              raise SystemExit("::error::Invalid Android version name.")
+          if debug["versionCode"] != release["versionCode"] or not release["versionCode"].isdigit():
+              raise SystemExit("::error::Debug and release version codes differ.")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("version="+version,file=f)
+              print("code="+release["versionCode"],file=f)
+          PY
+
+      - name: Apply permanent signing key when configured
+        id: sign
+        env:
+          STORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIAS_NAME: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          VERSION: ${{ steps.inspect.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p dist
+          file="dist/Nexvibe-v$VERSION-release.apk"
+          key="$RUNNER_TEMP/nexvibe-release.jks"
+          trap 'rm -f "$key"' EXIT
+          if [[ -n "$STORE_B64" && -n "$STORE_PASS" && -n "$ALIAS_NAME" && -n "$KEY_PASS" ]]; then
+            printf '%s' "$STORE_B64" | tr -d '[:space:]' | base64 --decode > "$key"
+            "$tools/apksigner" sign --ks "$key" --ks-key-alias "$ALIAS_NAME" \
+              --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$file" incoming/release.apk
+            echo "signing=permanent" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$STORE_B64$STORE_PASS$ALIAS_NAME$KEY_PASS" ]]; then
+            echo "::warning::No permanent signing key. This test build cannot update a differently signed installation."
+            cp incoming/release.apk "$file"
+            echo "signing=temporary" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Incomplete signing configuration. Set all four signing secrets or clear the partial setup."
+            exit 1
+          fi
+          "$tools/apksigner" verify --verbose --print-certs "$file"
+          cp incoming/debug.apk "dist/Nexvibe-v$VERSION-debug.apk"
+          cp incoming/source.zip "dist/Nexvibe-v$VERSION-source.zip"
+          (cd dist && sha256sum *.apk *.zip > SHA256SUMS.txt)
+
+      - name: Download release APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Nexvibe-v${{ steps.inspect.outputs.version }}-release.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Download debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Nexvibe-v${{ steps.inspect.outputs.version }}-debug.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Upload complete source ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: Nexvibe-v${{ steps.inspect.outputs.version }}-source
+          path: dist/Nexvibe-v${{ steps.inspect.outputs.version }}-source.zip
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Summarize build
+        env:
+          VERSION: ${{ steps.inspect.outputs.version }}
+          CODE: ${{ steps.inspect.outputs.code }}
+          SIGNING: ${{ steps.sign.outputs.signing }}
+        run: |
+          {
+            echo "## Nexvibe $VERSION"
+            echo "Android version code $CODE. Release signing is $SIGNING."
+            echo "Use the release APK for normal installation. The debug APK is a separate test app."
+            if [[ "$SIGNING" == temporary ]]; then
+              echo "This build uses a temporary certificate. Keep your existing installation if you need its data."
+            fi
+            echo "Built from commit $GITHUB_SHA."
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish a new GitHub release without replacing old assets
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.publish) ||
+          (github.event_name == 'push' && github.ref_type == 'tag')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.inspect.outputs.version }}
+          SIGNING: ${{ steps.sign.outputs.signing }}
+          CUSTOM_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="$CUSTOM_TAG"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
+          if [[ -z "$tag" ]]; then
+            tag="v${VERSION%%+*}+build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$ ]] || ! git check-ref-format "refs/tags/$tag"; then
+            echo "::error::Use a version tag such as v4.0.0-beta.2."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" != tag ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "::error::That tag already exists. Choose a new release tag or leave it blank."
+            exit 1
+          fi
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nexvibe $VERSION" --notes-file notes.md)
+          if [[ "$SIGNING" == temporary || "${VERSION%%+*}" == *-* || "${tag%%+*}" == *-* ]]; then
+            args+=(--prerelease --latest=false)
+          fi
+          gh release create "$tag" dist/*.apk dist/*.zip dist/SHA256SUMS.txt "${args[@]}"
