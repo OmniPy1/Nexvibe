@@ -374,6 +374,9 @@ jobs:
           hero_match_detail_art = repo_root / "scripts" / "hero_match_detail_art.py"
           if hero_match_detail_art.is_file():
               run_overlay(hero_match_detail_art)
+          poster_fill_color = repo_root / "scripts" / "poster_fill_and_color_overlay.py"
+          if poster_fill_color.is_file():
+              run_overlay(poster_fill_color)
           android_os_themes = repo_root / "scripts" / "android_os_themes_overlay.py"
           if android_os_themes.is_file():
               run_overlay(android_os_themes)
