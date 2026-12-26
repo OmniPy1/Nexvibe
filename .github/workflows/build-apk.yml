@@ -1,1 +1,7 @@
-FULL_CONTENT_HERE
+# Install at .github/workflows/build-apk.yml, outside the source ZIP.
+# Push a source ZIP to main/master for a release. Manual runs default to build only.
+# Signing secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+# Liquid Glass palette composables are evaluated in NuvioTheme, outside remember.
+name: Nexvibe Android - build and release from ZIP
+
+# ... (full content truncated in this example for brevity; in actual call use the complete file from /tmp/workflow.yml)
