@@ -111,7 +111,7 @@ internal class SmartEnhanceArt(width: Float, height: Float, private val opening:
         getTextBounds("H",0,1,bounds)
         textSize = 100f * capHeight / bounds.height().coerceAtLeast(1)
         letterSpacing = (312f-measureText(label))/(textSize*(label.length-1))
-        setShadowLayer(if (bold) 5.5f else 3f,0f,1.8f,0xef000000.toInt())
+        setShadowLayer(if (bold) 5.5f else 3f,0f,1.8f,Color.BLACK)
     }
     private val heading = lettering(TITLE,22.5f,true)
     private val caption = lettering(SUBTITLE,9.3f,false)
