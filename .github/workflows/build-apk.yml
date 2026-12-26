@@ -383,6 +383,9 @@ jobs:
           full_completion_overlay = repo_root / "scripts" / "full_feature_completion_overlay.py"
           if full_completion_overlay.is_file():
               run_overlay(full_completion_overlay)
+          ai_enhancement_overlay = repo_root / "scripts" / "ai_enhancement_overlay.py"
+          if ai_enhancement_overlay.is_file():
+              run_overlay(ai_enhancement_overlay)
           (project/"gradlew").chmod(0o755)
           layout="full" if module=="androidApp" else "direct" if (project/"composeApp").is_dir() else "classic"
           print("Project:",project,"Layout:",layout)
@@ -877,3 +880,4 @@ jobs:
             args+=(--prerelease --latest=false)
           fi
           gh release create "$tag" dist/*.apk dist/*.zip dist/SHA256SUMS.txt "${args[@]}"
+
