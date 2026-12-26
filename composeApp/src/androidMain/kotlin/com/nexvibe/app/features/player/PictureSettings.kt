@@ -55,7 +55,7 @@ internal actual fun EnhancementSettings(isTablet: Boolean) {
     var show by remember { mutableStateOf(false) }
     SettingsNavigationRow(
         title = "AI video enhancement", isTablet = isTablet,
-        description = options.mode.title + "  ·  " + (if (options.automatic && options.mode != PictureMode.Off) "Starts automatically" else "Tap AI in the player"),
+        description = options.mode.title + "  ·  " + (if (options.automatic && options.mode != PictureMode.Off) "Starts automatically" else "Tap the sparkles in the player"),
         onClick = { show = true }
     )
     if (show) PictureDialog(options, { show = false }) {
@@ -105,7 +105,7 @@ internal fun PictureDialog(initial: PictureOptions, dismiss: () -> Unit, applyOp
                 Text("AI video enhancement", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    Text("Tap AI to toggle. Hold while on to compare with the original, or hold while off to open these controls.",
+                    Text("Tap the sparkles to toggle. Gold means enhancement is active. Hold while on to compare with the original, or hold while off to open these controls.",
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(14.dp))
                     Choices("Picture mode", PictureMode.entries.map { it.title }, p.mode.ordinal) {
@@ -128,7 +128,7 @@ internal fun PictureDialog(initial: PictureOptions, dismiss: () -> Unit, applyOp
                     } else {
                         Text(when(p.mode) {
                             PictureMode.Auto -> "Adjusts detail and noise reduction to the video resolution."
-                            PictureMode.Off -> "Processing is disabled. Tap AI to choose a mode."
+                            PictureMode.Off -> "Processing is disabled. Tap the sparkles to choose a mode."
                             PictureMode.Balanced -> "Moderate detail, color and shadow adjustments."
                             else -> "Stronger restoration and higher contrast."
                         }, style = MaterialTheme.typography.bodyMedium)
@@ -138,8 +138,13 @@ internal fun PictureDialog(initial: PictureOptions, dismiss: () -> Unit, applyOp
                     }
                     HorizontalDivider()
                     CheckOption("Start automatically",p.automatic) { p = p.copy(automatic=it) }
-                    CheckOption("Activation sparkle",p.sparkle) { p = p.copy(sparkle=it) }
-                    if (p.sparkle) Adjustment("Animation duration",p.duration,400f..1600f," ms") { p = p.copy(duration=it) }
+                    CheckOption("Smart Enhance animation",p.sparkle) { p = p.copy(sparkle=it) }
+                    if (p.sparkle) {
+                        Choices("Opening style",PictureOpening.entries.map { it.title },p.opening.ordinal) {
+                            p = p.copy(opening=PictureOpening.entries[it])
+                        }
+                        Adjustment("Animation speed",p.animationSpeed,50f..200f) { p = p.copy(animationSpeed=it) }
+                    }
                     Choices("Hardware acceleration", listOf("Auto","GPU"), if (p.adaptive) 0 else 1) {
                         p = p.copy(adaptive = it == 0)
                     }

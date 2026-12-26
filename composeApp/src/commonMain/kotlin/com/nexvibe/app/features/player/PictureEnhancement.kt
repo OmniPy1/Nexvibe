@@ -6,7 +6,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
-internal expect fun EnhancementScope(source: Any, content: @Composable () -> Unit)
+internal expect fun EnhancementScope(source: Any, hideControls: () -> Unit, content: @Composable () -> Unit)
 
 @Composable
 internal expect fun AiEnhancementButton(interact: () -> Unit)
@@ -16,6 +16,19 @@ internal expect fun EnhancementSettings(isTablet: Boolean)
 
 internal enum class PictureMode(val title: String) {
     Off("Off"), Auto("Auto"), Balanced("Balanced"), Maximum("Maximum"), Custom("Custom")
+}
+
+internal enum class PictureOpening(val title: String) {
+    Alternate("Alternate"), Iris("Iris"), Beams("Light beams");
+
+    fun forActivation(count: Int): PictureOpening = when {
+        this != Alternate -> this
+        count % 2 == 1 -> Iris
+        else -> Beams
+    }
+
+    fun durationMs(speed: Int) = ((if (this == Beams) 2000 else 2600) * 100f /
+        speed.coerceIn(50, 200)).roundToInt()
 }
 
 @Serializable
@@ -31,7 +44,8 @@ internal data class PictureOptions(
     val automatic: Boolean = false,
     val protect: Boolean = true,
     val sparkle: Boolean = true,
-    val duration: Int = 850,
+    val opening: PictureOpening = PictureOpening.Alternate,
+    val animationSpeed: Int = 100,
     val remember: Boolean = true,
     val adaptive: Boolean = true,
 ) {
@@ -40,7 +54,7 @@ internal data class PictureOptions(
         strength = strength.coerceIn(1, 100), detail = detail.coerceIn(0, 100),
         denoise = denoise.coerceIn(0, 100), color = color.coerceIn(-50, 50),
         contrast = contrast.coerceIn(-50, 50), shadows = shadows.coerceIn(0, 100),
-        duration = duration.coerceIn(400, 1600),
+        animationSpeed = animationSpeed.coerceIn(50, 200),
     )
 
     fun tuned(shortSide: Int): PictureOptions = when (mode) {

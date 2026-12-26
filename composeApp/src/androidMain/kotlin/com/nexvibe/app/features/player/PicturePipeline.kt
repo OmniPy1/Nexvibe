@@ -51,14 +51,20 @@ internal class PictureSession(initial: PictureOptions) {
     var output by mutableStateOf<FrameSize?>(null)
     var comparing by mutableStateOf(false)
     var sparkleId by mutableStateOf(0)
+    var playedId = 0
+    var announced = false
+    var redraw: (() -> Unit)? = null
     var menu by mutableStateOf(false)
     var blocked by mutableStateOf<String?>("Use the built-in ExoPlayer for enhancement")
     var failed by mutableStateOf(false)
     var active: PictureEffect? = null
 
     fun comparison(value: Boolean) {
-        comparing = value && output != null
+        val showOriginal = value && output != null
+        if (showOriginal == comparing) return
+        comparing = showOriginal
         active?.compare = comparing
+        redraw?.invoke()
     }
 
     fun detach() {
@@ -72,6 +78,7 @@ internal class PictureSession(initial: PictureOptions) {
             options.mode == PictureMode.Off -> menu = true
             requested -> {
                 requested = false
+                announced = false
                 detach()
             }
             blocked != null -> Toast.makeText(context,blocked.orEmpty(),Toast.LENGTH_SHORT).show()
@@ -90,16 +97,20 @@ internal class PictureSession(initial: PictureOptions) {
 }
 
 @Composable
-internal actual fun EnhancementScope(source: Any, content: @Composable () -> Unit) {
+internal actual fun EnhancementScope(source: Any, hideControls: () -> Unit, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val key = PictureStore.key()
     val session = remember(source,key) { PictureSession(PictureStore.load(context,key)) }
+    LaunchedEffect(session,session.sparkleId) {
+        if (session.sparkleId > 0 && session.output != null) hideControls()
+    }
     CompositionLocalProvider(LocalPictureSession provides session) {
         content()
         if (session.menu) PictureDialog(session.options,{ session.menu = false }) {
             PictureStore.save(context,key,it)
             session.options = it
             session.requested = it.mode != PictureMode.Off && (it.automatic || session.requested)
+            if (!session.requested) session.announced = false
             session.menu = false
         }
     }
@@ -163,7 +174,13 @@ internal fun BindPicture(
             }
         }
         player.addListener(listener)
+        session.redraw = {
+            if (!player.isPlaying) runCatching {
+                player.setVideoEffects(androidx.media3.common.VideoFrameProcessor.REDRAW)
+            }
+        }
         onDispose {
+            session.redraw = null
             player.removeListener(listener)
             session.detach()
             session.blocked = "Use the built-in ExoPlayer for enhancement"
@@ -206,7 +223,6 @@ internal fun BindPicture(
             return@LaunchedEffect
         }
         if (!wanted && !previous) return@LaunchedEffect
-        val announce = session.output == null
         session.detach()
         val token = if (wanted) {
             lateinit var effect: PictureEffect
@@ -216,9 +232,9 @@ internal fun BindPicture(
                         if (rendered == null) {
                             session.fail(context)
                         } else {
-                            val first = session.output == null
                             session.output = rendered
-                            if (announce && first && p.sparkle) session.sparkleId++
+                            if (!session.announced && p.sparkle) session.sparkleId++
+                            session.announced = true
                         }
                     }
                 }
@@ -229,6 +245,7 @@ internal fun BindPicture(
         try {
             player.setVideoEffects(if (token == null) base else listOf(token) + base)
             previous = token != null
+            session.redraw?.invoke()
         } catch (error: RuntimeException) {
             android.util.Log.w("NexVibe", "Picture effect rejected", error)
             session.fail(context)

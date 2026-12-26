@@ -11,7 +11,8 @@ def apply(root):
     android = src / "androidMain" / package / "player"
     player = common / "player"
     for file in (player / "PictureEnhancement.kt", android / "PicturePipeline.kt",
-                 android / "PictureSettings.kt", android / "PictureShader.kt", android / "PictureSparkle.kt"):
+                 android / "PictureSettings.kt", android / "PictureShader.kt", android / "PictureSparkle.kt",
+                 android / "SmartEnhanceArt.kt"):
         if not file.is_file():
             raise SystemExit(f"Missing tracked picture source: {file.name}")
 
@@ -30,11 +31,15 @@ def apply(root):
             dockPartyPanel = dockPartyPanel,
         )"""
     change(player / "PlayerScreenContent.kt", scope,
-           "        EnhancementScope(runtime.activePlaybackKey) {\n" +
+           """        EnhancementScope(runtime.activePlaybackKey, hideControls = {
+            runtime.controlsVisible = false
+            runtime.pausedOverlayVisible = false
+        }) {
+""" +
            "\n".join("    " + line for line in scope.splitlines()) + "\n        }")
 
-    change(player / "PlayerControlActions.kt", "                actions.take(if (expanded)",
-           "                AiEnhancementButton(onInteraction)\n                actions.take(if (expanded)")
+    change(player / "PlayerControlActions.kt", "        CastAction()",
+           "        if (!isLocked) AiEnhancementButton {}\n        CastAction()")
     change(player / "FoldControls.kt", "            actions.forEach { action ->",
            "            AiEnhancementButton(onInteraction)\n            actions.forEach { action ->")
     change(player / "PlayerControls.kt", "                    CastAction()",

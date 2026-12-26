@@ -14,14 +14,26 @@ class PictureEnhancementTest {
 
     @Test fun settingsRoundTripAndBounds() {
         val custom = settings.copy(mode=PictureMode.Custom,automatic=true,target=2160,denoise=48,shadows=16,
-            contrast=-8,color=19,duration=1250,sparkle=false)
+            contrast=-8,color=19,opening=PictureOpening.Beams,animationSpeed=125,sparkle=false)
         assertEquals(custom, Json.decodeFromString<PictureOptions>(Json.encodeToString(custom)).normalized())
-        val invalid = custom.copy(strength=-2,detail=900,duration=-1,target=17).normalized()
+        val invalid = custom.copy(strength=-2,detail=900,animationSpeed=-1,target=17).normalized()
         assertEquals(1, invalid.strength)
         assertEquals(100, invalid.detail)
-        assertEquals(400, invalid.duration)
+        assertEquals(50, invalid.animationSpeed)
         assertEquals(0, invalid.target)
         assertFalse(settings.automatic)
+    }
+
+    @Test fun matchOpeningSequenceAndTiming() {
+        val alt = settings.opening
+        assertEquals(PictureOpening.Iris,alt.forActivation(1))
+        assertEquals(PictureOpening.Beams,alt.forActivation(2))
+        assertEquals(PictureOpening.Iris,alt.forActivation(3))
+        assertEquals(PictureOpening.Beams,PictureOpening.Beams.forActivation(1))
+        assertEquals(2600,alt.forActivation(1).durationMs(settings.animationSpeed))
+        assertEquals(2000,alt.forActivation(2).durationMs(settings.animationSpeed))
+        assertEquals(1300,PictureOpening.Iris.durationMs(200))
+        assertEquals(4000,PictureOpening.Beams.durationMs(50))
     }
 
     @Test fun targetsPreserveSizeAndOrientation() {
