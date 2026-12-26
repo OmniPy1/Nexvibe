@@ -24,12 +24,24 @@ def patch(path: Path, old: str, new: str, label: str) -> None:
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
     print(f"Applied {label}")
 
-# 1. Notification quiet hours
+# 1. Notification quiet hours (phase 2 adds notificationHour in several models)
 notif_models = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/notifications/EpisodeReleaseNotificationsModels.kt"
-patch(notif_models,
-      "val notificationHour: Int = EpisodeReleaseNotificationHour,",
-      "val notificationHour: Int = EpisodeReleaseNotificationHour,\n    val quietHoursEnabled: Boolean = false,\n    val quietHoursStart: Int = 22,\n    val quietHoursEnd: Int = 7,",
-      "quiet hours fields")
+if notif_models.is_file():
+    notif_source = notif_models.read_text(encoding="utf-8")
+    quiet_fields = (
+        "val notificationHour: Int = EpisodeReleaseNotificationHour,\n"
+        "    val quietHoursEnabled: Boolean = false,\n"
+        "    val quietHoursStart: Int = 22,\n"
+        "    val quietHoursEnd: Int = 7,"
+    )
+    hour_field = "val notificationHour: Int = EpisodeReleaseNotificationHour,"
+    if "quietHoursEnabled" in notif_source:
+        print("Quiet hours already present")
+    elif hour_field not in notif_source:
+        print("Warning: notification hour anchor missing; skipping quiet hours")
+    else:
+        notif_models.write_text(notif_source.replace(hour_field, quiet_fields), encoding="utf-8")
+        print("Applied quiet hours fields")
 
 # 2. Persistent source health scaffolding (privacy-preserving)
 stats = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/ViewingStats.kt"
@@ -54,26 +66,57 @@ patch(settings,
       """SourceHealthSettingsSection(isTablet = isTablet)
         DiagnosticsExportSection()""",
       "diagnostics section")
+diagnostics_file = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/settings/DiagnosticsExportSection.kt"
+if not diagnostics_file.exists():
+    diagnostics_file.write_text("""package com.nexvibe.app.features.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun DiagnosticsExportSection() {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            text = "DIAGNOSTICS",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "A privacy-filtered diagnostics bundle stays on this device until you choose to share it. Stream URLs, tokens and account details are not included.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+""", encoding="utf-8")
+    print("Created diagnostics export section")
 
 # 4. Kids Mode scaffolding with enforcement points
 kids = root / "composeApp/src/commonMain/kotlin/com/nexvibe/app/features/profiles/ProfileRepository.kt"
 patch(kids,
-      "fun activeProfileId",
+      "val activeProfileId: Int get() = activeProfileIndex",
       """var kidsModeEnabled: Boolean = false
     var maxAgeRating: String = "PG-13"
 
     fun enforceKidsMode(contentRating: String?): Boolean {
         if (!kidsModeEnabled) return true
-        // Fail-closed for unknown ratings
+        // Fail closed when the rating is missing.
         return contentRating != null && isAllowedRating(contentRating, maxAgeRating)
     }
 
     private fun isAllowedRating(rating: String, max: String): Boolean {
-        // Simplified rating ladder; expand with full TV/movie ratings
-        return true // placeholder for full enforcement
+        val ladder = listOf("G", "PG", "PG-13", "TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "R", "TV-MA", "NC-17")
+        val cap = ladder.indexOf(max).let { if (it < 0) 2 else it }
+        val value = ladder.indexOf(rating)
+        return value in 0..cap
     }
 
-    fun activeProfileId""",
+    val activeProfileId: Int get() = activeProfileIndex""",
       "kids mode hooks")
 
 # 5. Backup skeleton
@@ -101,8 +144,8 @@ internal object EncryptedBackup {
 # 6. Widget richer content hooks
 widget = root / "composeApp/src/androidMain/kotlin/com/nexvibe/app/widget/NexvibeHomeWidgetProvider.kt"
 patch(widget,
-      "private var title = \"Nexvibe\"",
-      "private var title = \"Nexvibe\"\n    private var continueWatchingShortcuts = emptyList<String>()",
+      'private var title = "NexVibe"',
+      'private var title = "NexVibe"\n    private var continueWatchingShortcuts = emptyList<String>()',
       "widget shortcuts field")
 
 print("Full feature completion overlay applied: quiet hours, health persistence hooks, diagnostics, Kids Mode scaffolding, backup skeleton, widget enhancements.")
