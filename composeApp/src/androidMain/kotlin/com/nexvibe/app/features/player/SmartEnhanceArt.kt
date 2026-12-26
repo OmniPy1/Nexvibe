@@ -82,8 +82,13 @@ internal class SmartEnhanceArt(width: Float, height: Float, private val opening:
             intArrayOf(0xff73ddff.toInt(),0xffbd9bff.toInt(),0xff75dfff.toInt()),
             null,Shader.TileMode.MIRROR)
     }
-    private val bloomWidths = floatArrayOf(105f,65f,38f,21f,10f,5f,2.2f)
-    private val intensities = floatArrayOf(.033f,.055f,.082f,.12f,.15f,.18f,.84f)
+    private val sector = Path()
+    private val bloom = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(0f,0f,56f,0f,
+            intArrayOf(0xa187c5ff.toInt(),0x857cb5ff.toInt(),0x50778dff,
+                0x25816cff,0x0a7176fe,0x007776fe),
+            floatArrayOf(0f,.05f,.19f,.40f,.72f,1f), Shader.TileMode.MIRROR)
+    }
     private val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private fun glow(a: Int, b: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = RadialGradient(0f,0f,1f,intArrayOf(a,b,b and 0x00ffffff),
@@ -106,7 +111,7 @@ internal class SmartEnhanceArt(width: Float, height: Float, private val opening:
         getTextBounds("H",0,1,bounds)
         textSize = 100f * capHeight / bounds.height().coerceAtLeast(1)
         letterSpacing = (312f-measureText(label))/(textSize*(label.length-1))
-        setShadowLayer(if (bold) 5.5f else 3f,0f,1.8f,0xbf000000.toInt())
+        setShadowLayer(if (bold) 5.5f else 3f,0f,1.8f,0xef000000.toInt())
     }
     private val heading = lettering(TITLE,22.5f,true)
     private val caption = lettering(SUBTITLE,9.3f,false)
@@ -183,11 +188,29 @@ internal class SmartEnhanceArt(width: Float, height: Float, private val opening:
         val light = t.ramp(.40f,.63f)*fade
         if (light <= 0f) return
         halo(c,glimmer,0f,0f,78f,78f,light*(1f-t.ramp(.61f,.97f)))
-        for (i in bloomWidths.indices) {
-            edge.strokeWidth = minOf(bloomWidths[i],r*1.6f)
-            edge.alpha = (intensities[i]*light).opacity()
-            c.drawPath(sides,edge)
+        // Divide the ring at its corners. Each wedge shades continuously
+        // along its normal, without stroke bands or overlapping bright joins.
+        val base = r*.9009689f // cos(pi/7)
+        val inset = minOf(base,56f)
+        val inner = (base-inset)*.4815746f // tan(pi/7)
+        val outer = (base+56f)*.4815746f
+        sector.rewind()
+        sector.moveTo(-inset,-inner)
+        sector.lineTo(56f,-outer)
+        sector.lineTo(56f,outer)
+        sector.lineTo(-inset,inner)
+        sector.close()
+        bloom.alpha = light.opacity()
+        for (i in 0..6) {
+            c.save()
+            c.rotate(angle*180f/PI.toFloat() + (2*i+1)*180f/7f)
+            c.translate(base,0f)
+            c.drawPath(sector,bloom)
+            c.restore()
         }
+        edge.strokeWidth = 2.25f
+        edge.alpha = (.94f*light).opacity()
+        c.drawPath(sides,edge)
         val glint = angle + .46f
         halo(c,flare,cos(glint)*r*.9f,sin(glint)*r*.9f,22f,22f,light*.61f)
     }

@@ -104,7 +104,10 @@ internal actual fun EnhancementScope(source: Any, hideControls: () -> Unit, cont
     LaunchedEffect(session,session.sparkleId) {
         if (session.sparkleId > 0 && session.output != null) hideControls()
     }
-    CompositionLocalProvider(LocalPictureSession provides session) {
+    CompositionLocalProvider(
+        LocalPictureSession provides session,
+        LocalPictureComparison provides session.comparing,
+    ) {
         content()
         if (session.menu) PictureDialog(session.options,{ session.menu = false }) {
             PictureStore.save(context,key,it)
@@ -169,6 +172,11 @@ internal fun BindPicture(
     DisposableEffect(player,session) {
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) { video = tracks.selectedVideo() }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY && session.active != null && !player.playWhenReady) {
+                    session.redraw?.invoke()
+                }
+            }
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                 player.videoFormat?.let { video = it }
             }

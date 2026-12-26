@@ -38,6 +38,22 @@ def apply(root):
 """ +
            "\n".join("    " + line for line in scope.splitlines()) + "\n        }")
 
+    # Keep the touch target mounted while the user holds it, including beyond
+    # the ordinary auto-hide deadline. Fade the controls to expose the original.
+    ui = player / "PlayerScreenRuntimeUi.kt"
+    change(ui, "import androidx.compose.runtime.LaunchedEffect",
+           "import androidx.compose.runtime.LaunchedEffect\nimport androidx.compose.ui.draw.alpha")
+    change(ui, "    LaunchedEffect(folded) {",
+           """    val comparingPicture = LocalPictureComparison.current
+    LaunchedEffect(comparingPicture) {
+        while (comparingPicture) {
+            controlsActivityTick += 1
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    LaunchedEffect(folded) {""")
+    change(ui, "            modifier = modifier,\n            foldLayout = folded,",
+           "            modifier = if (comparingPicture && !folded) modifier.alpha(0f) else modifier,\n            foldLayout = folded,")
     change(player / "PlayerControlActions.kt", "        CastAction()",
            "        if (!isLocked) AiEnhancementButton {}\n        CastAction()")
     change(player / "FoldControls.kt", "            actions.forEach { action ->",

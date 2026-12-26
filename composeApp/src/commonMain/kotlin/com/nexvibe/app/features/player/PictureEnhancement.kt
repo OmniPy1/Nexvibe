@@ -1,9 +1,12 @@
 package com.nexvibe.app.features.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import kotlinx.serialization.Serializable
 import kotlin.math.min
 import kotlin.math.roundToInt
+
+internal val LocalPictureComparison = compositionLocalOf { false }
 
 @Composable
 internal expect fun EnhancementScope(source: Any, hideControls: () -> Unit, content: @Composable () -> Unit)
